@@ -34,6 +34,8 @@ li div{flex:1;min-width:0;overflow-wrap:anywhere}
 li button{min-width:44px}
 .del{color:var(--bad)}
 a{color:inherit}
+li img{width:56px;height:56px;object-fit:cover;border-radius:8px;display:block}
+#preview{display:block;max-width:100%;max-height:220px;margin-top:10px;border-radius:8px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -48,6 +50,11 @@ a{color:inherit}
   <label>Categorie<input id="cat" list="cats" required autocomplete="off" placeholder="Kies of typ een nieuwe"></label>
   <datalist id="cats"></datalist>
   <label>Naam<input id="naam" required autocomplete="off"></label>
+  <div class="row"><button type="button" id="camBtn">📷 Maak foto</button><button type="button" id="pickBtn">Kies foto</button></div>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="pick" accept="image/*" hidden>
+  <img id="preview" alt="Voorbeeld van de foto" hidden>
+  <div class="row" id="noRow" hidden><button type="button" id="noPhoto">Foto weghalen</button></div>
   <div class="row"><button class="main" id="save">Toevoegen</button><button type="button" id="cancel" hidden>Annuleren</button></div>
   <p id="msg" role="status"></p>
   <button type="button" id="undo" hidden>Verwijderen ongedaan maken</button>
@@ -58,7 +65,7 @@ a{color:inherit}
   <div class="row"><button class="main" id="push">Opslaan in gist</button></div>
   <div class="row"><button id="copy">Kopieer lijst</button><button id="down">Download bestand</button></div>
   <details id="auth" style="margin-top:10px"><summary>GitHub koppelen</summary>
-    <p class="mut">Maak op <a href="https://github.com/settings/tokens/new?scopes=gist&description=Artikelen%20generator" target="_blank" rel="noopener">GitHub een sleutel (token)</a> met alleen het vinkje <b>gist</b> en plak die hier. De sleutel geeft toegang tot al je gists: deel hem niet en bewaar hem alleen op een eigen apparaat.</p>
+    <p class="mut">Maak op <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub een sleutel</a> met: Repository access → alleen <b>artikelen</b>; Repository permissions → <b>Contents: Read and write</b>; Account permissions → <b>Gists: Read and write</b>. Deel de sleutel niet en bewaar hem alleen op een eigen apparaat.</p>
     <label>Sleutel<input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label style="font-weight:400"><input id="keep" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Onthoud op dit apparaat</label>
     <div class="row"><button type="button" id="forget">Wis sleutel</button></div>
@@ -85,6 +92,8 @@ a{color:inherit}
 <script>
 const API="https://api.github.com/gists/ca6b0719eca86fc342b50f18cf8448f1";
 const KEY="artikelenGenerator",TKEY=KEY+"Token";
+const REPO="https://api.github.com/repos/Nicolay091973/artikelen",BRANCH="fotos";
+const RAW="https://raw.githubusercontent.com/Nicolay091973/artikelen/"+BRANCH+"/";
 const $=id=>document.getElementById(id);
 let items=[],dirty=false,editing=null,removed=null,version=null,edits=0,saving=false;
 
@@ -119,6 +128,11 @@ function render(){
     if(!x.Productnummer)add("div","Productnummer ontbreekt","warn");
     else if(names[x.Productnummer].size>1)add("div","Nummer ook bij een ander artikel","warn");
     const btn=(t,label,fn,c)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.title=label;b.setAttribute("aria-label",label+": "+x.Naam);b.onclick=fn;if(c)b.className=c;return b};
+    if(/^https:\/\//.test(x.Afbeelding)){
+      const a=document.createElement("a"),img=document.createElement("img");
+      a.href=x.Afbeelding;a.target="_blank";a.rel="noopener";img.src=x.Afbeelding;img.loading="lazy";img.alt="Foto van "+x.Naam;
+      img.onerror=()=>a.replaceChildren("geen foto");a.append(img);li.append(a);
+    }
     li.append(d,btn("✎","Wijzig",()=>edit(x)),btn("✕","Verwijder",()=>remove(x),"del"));
     return li;
   }));
@@ -126,9 +140,57 @@ function render(){
   $("stat").textContent=dirty?"Nog niet opgeslagen in je gist.":"";
 }
 
-function reset(){editing=null;$("nr").value="";$("naam").value="";$("formTitle").textContent="Nieuw artikel";$("save").textContent="Toevoegen";$("cancel").hidden=true}
+// foto: nieuw gekozen (data-URL) of bestaande link
+let photo=null,link="";
+function showPhoto(){
+  const src=photo||link;$("preview").hidden=$("noRow").hidden=!src;
+  if(src)$("preview").src=src;else $("preview").removeAttribute("src");
+}
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+    c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL("image/jpeg",.8);
+  }finally{URL.revokeObjectURL(url)}
+}
+$("camBtn").onclick=()=>$("cam").click();
+$("pickBtn").onclick=()=>$("pick").click();
+$("cam").onchange=$("pick").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{photo=await shrink(f);showPhoto();say("Foto klaar. Tik op "+$("save").textContent+".")}
+  catch(err){say("Deze foto kan niet gelezen worden. Kies een JPG of PNG.",true)}
+};
+$("noPhoto").onclick=()=>{photo=null;link="";showPhoto()};
+
+async function repo(path,method="GET",body){
+  const r=await fetch(REPO+path,{method,cache:"no-store",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token()},body:body&&JSON.stringify(body)});
+  if(r.status===401)throw new Error("de sleutel is ongeldig of verlopen");
+  return r;
+}
+const noAccess="de sleutel mag niet in de repository 'artikelen' schrijven";
+async function ensureBranch(){
+  const r=await repo("/git/ref/heads/"+BRANCH);
+  if(r.ok)return;
+  if(r.status!==404)throw new Error("GitHub gaf fout "+r.status);
+  const main=await repo("/git/ref/heads/main");
+  if(!main.ok)throw new Error(noAccess);
+  const made=await repo("/git/refs","POST",{ref:"refs/heads/"+BRANCH,sha:(await main.json()).object.sha});
+  if(!made.ok&&made.status!==422)throw new Error([403,404].includes(made.status)?noAccess:"GitHub gaf fout "+made.status);
+}
+async function upload(dataUrl,nr){
+  await ensureBranch();
+  const path="foto/"+(nr.replace(/[^A-Za-z0-9_-]/g,"")||"artikel")+"-"+Date.now()+".jpg";
+  const r=await repo("/contents/"+path,"PUT",{message:"Foto "+path,branch:BRANCH,content:dataUrl.split(",")[1]});
+  if(!r.ok)throw new Error([403,404].includes(r.status)?noAccess:"GitHub gaf fout "+r.status);
+  return RAW+path;
+}
+
+function reset(){photo=null;link="";showPhoto();editing=null;$("nr").value="";$("naam").value="";$("formTitle").textContent="Nieuw artikel";$("save").textContent="Toevoegen";$("cancel").hidden=true}
 function edit(x){
-  editing=x;$("nr").value=x.Productnummer;$("cat").value=x.Cat;$("naam").value=x.Naam;
+  editing=x;photo=null;link=x.Afbeelding||"";showPhoto();$("nr").value=x.Productnummer;$("cat").value=x.Cat;$("naam").value=x.Naam;
   $("formTitle").textContent="Artikel wijzigen";$("save").textContent="Wijziging bewaren";$("cancel").hidden=false;
   say("");$("form").scrollIntoView({behavior:"smooth"});
 }
@@ -138,20 +200,28 @@ function remove(x){
 }
 $("undo").onclick=()=>{if(!removed)return;items.splice(removed.i,0,removed.x);say("Teruggezet: "+removed.x.Naam);removed=null;$("undo").hidden=true;changed()};
 $("cancel").onclick=()=>{reset();say("")};
-$("form").onsubmit=e=>{
+$("form").onsubmit=async e=>{
   e.preventDefault();
   const n={Productnummer:text($("nr").value),Cat:text($("cat").value),Naam:text($("naam").value)};
   if(!n.Cat||!n.Naam)return say("Vul categorie en naam in.",true);
   const dup=n.Productnummer&&items.find(x=>x!==editing&&x.Productnummer===n.Productnummer);
   if(dup&&!confirm("Nummer "+n.Productnummer+" bestaat al bij:\n"+dup.Naam+"\n\nToch bewaren?"))return;
-  const old=editing;
-  if(old&&old.Cat===n.Cat)Object.assign(old,n);
+  if(photo){
+    if(!token()){$("auth").open=true;$("token").focus();return say("Vul eerst je GitHub sleutel in om de foto te uploaden.",true)}
+    const page=document.querySelector("main");page.inert=true;say("Foto uploaden…");
+    try{link=await upload(photo,n.Productnummer);photo=null}
+    catch(err){return say("Foto uploaden mislukt: "+err.message+". Je invoer staat er nog.",true)}
+    finally{page.inert=false}
+  }
+  const old=editing,rec={...old,...n};
+  if(link)rec.Afbeelding=link;else delete rec.Afbeelding;
+  if(old&&old.Cat===n.Cat)items[items.indexOf(old)]=rec;
   else{
     if(old)items.splice(items.indexOf(old),1);
     const last=items.map(x=>x.Cat).lastIndexOf(n.Cat);
-    items.splice(last<0?items.length:last+1,0,{...old,...n});
+    items.splice(last<0?items.length:last+1,0,rec);
   }
-  reset();say((old?"Bewaard: ":"Toegevoegd: ")+n.Naam);changed();$("nr").focus();
+  reset();say((old?"Bewaard: ":"Toegevoegd: ")+n.Naam+". Vergeet niet op te slaan in je gist.");changed();$("nr").focus();
 };
 
 const output=()=>JSON.stringify(items,null,2);

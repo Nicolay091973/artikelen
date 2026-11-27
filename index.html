@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artikelen generator</title>
+<meta name="theme-color" content="#1f883d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--tx:#17202a;--mut:#5d6b78;--line:#d8dee4;--acc:#1f883d;--bad:#b3261e;--warn:#8a5300}
+@media(prefers-color-scheme:dark){:root{--bg:#12161a;--card:#1c2228;--tx:#e8edf2;--mut:#9aa8b5;--line:#323b44;--acc:#238636;--bad:#ff8a80;--warn:#ffc266}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){main{grid-template-columns:360px minmax(0,1fr);align-items:start}header{grid-column:1/-1}.side{position:sticky;top:16px}}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.side{display:grid;gap:16px}
+label{display:block;margin-top:10px;font-weight:600;font-size:.9rem}
+input,select,textarea,button{font:inherit;color:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:10px;min-height:44px}
+input,select,textarea{width:100%;margin-top:4px}
+button{cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{flex:1 1 130px}
+.mut{color:var(--mut);font-size:.9rem}
+.warn{color:var(--warn);font-size:.85rem}
+#msg{min-height:1.4em;margin:8px 0 0}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+li button{min-width:44px}
+.del{color:var(--bad)}
+a{color:inherit}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Artikelen generator</h1><div class="mut" id="stat"></div></header>
+
+<div class="side">
+<form class="card" id="form">
+  <h2 id="formTitle">Nieuw artikel</h2>
+  <label>Productnummer<input id="nr" autocomplete="off"></label>
+  <label>Categorie<input id="cat" list="cats" required autocomplete="off" placeholder="Kies of typ een nieuwe"></label>
+  <datalist id="cats"></datalist>
+  <label>Naam<input id="naam" required autocomplete="off"></label>
+  <div class="row"><button class="main" id="save">Toevoegen</button><button type="button" id="cancel" hidden>Annuleren</button></div>
+  <p id="msg" role="status"></p>
+  <button type="button" id="undo" hidden>Verwijderen ongedaan maken</button>
+</form>
+
+<section class="card">
+  <h2>Opslaan</h2>
+  <div class="row"><button class="main" id="push">Opslaan in gist</button></div>
+  <div class="row"><button id="copy">Kopieer lijst</button><button id="down">Download bestand</button></div>
+  <details id="auth" style="margin-top:10px"><summary>GitHub koppelen</summary>
+    <p class="mut">Maak op <a href="https://github.com/settings/tokens/new?scopes=gist&description=Artikelen%20generator" target="_blank" rel="noopener">GitHub een sleutel (token)</a> met alleen het vinkje <b>gist</b> en plak die hier. De sleutel geeft toegang tot al je gists: deel hem niet en bewaar hem alleen op een eigen apparaat.</p>
+    <label>Sleutel<input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label style="font-weight:400"><input id="keep" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Onthoud op dit apparaat</label>
+    <div class="row"><button type="button" id="forget">Wis sleutel</button></div>
+  </details>
+  <p id="msg2" role="status" class="mut"></p>
+  <h2 style="margin-top:16px">Laden</h2>
+  <div class="row"><button id="gist">Haal uit gist</button><button id="open">Open bestand</button></div>
+  <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+  <details style="margin-top:10px"><summary>Of plak de lijst</summary>
+    <textarea id="paste" rows="5" placeholder='[ { "Productnummer": "...", "Cat": "...", "Naam": "..." } ]'></textarea>
+    <div class="row"><button id="usePaste">Gebruik geplakte lijst</button></div>
+  </details>
+</section>
+</div>
+
+<section class="card">
+  <input id="q" type="search" placeholder="Zoek op naam of nummer" aria-label="Zoeken">
+  <select id="filter" aria-label="Categorie filter"></select>
+  <div class="mut" id="count" style="margin-top:8px"></div>
+  <ul id="list"></ul>
+</section>
+</main>
+
+<script>
+const API="https://api.github.com/gists/ca6b0719eca86fc342b50f18cf8448f1";
+const KEY="artikelenGenerator",TKEY=KEY+"Token";
+const $=id=>document.getElementById(id);
+let items=[],dirty=false,editing=null,removed=null,version=null,edits=0,saving=false;
+
+const text=v=>String(v??"").trim();
+function parse(s){
+  const d=JSON.parse(s.replace(/^﻿/,""));
+  if(!Array.isArray(d)||!d.every(x=>x&&typeof x==="object"&&"Naam" in x))throw new Error("Dit is geen artikelenlijst");
+  return d.map(x=>({...x,Productnummer:text(x.Productnummer),Cat:text(x.Cat),Naam:text(x.Naam)}));
+}
+function say(t,bad){for(const id of ["msg","msg2"]){$(id).textContent=t;$(id).style.color=bad?"var(--bad)":""}}
+function store(){
+  try{localStorage.setItem(KEY,JSON.stringify({items,dirty,version}))}
+  catch(e){say("Let op: bewaren in deze browser lukt niet. Kopieer of download je lijst.",true)}
+}
+function changed(){dirty=true;edits++;store();render()}
+
+function render(){
+  const cats=[...new Set(items.map(x=>x.Cat).filter(Boolean))];
+  $("cats").replaceChildren(...cats.map(c=>new Option(c,c)));
+  const sel=$("filter").value;
+  $("filter").replaceChildren(new Option("Alle categorieën",""),...cats.map(c=>new Option(c,c)));
+  $("filter").value=cats.includes(sel)?sel:"";
+  const names={};
+  items.forEach(x=>{if(x.Productnummer)(names[x.Productnummer]??=new Set).add(x.Naam)});
+  const q=$("q").value.toLowerCase(),f=$("filter").value;
+  const shown=items.filter(x=>(!f||x.Cat===f)&&(x.Naam+" "+x.Productnummer).toLowerCase().includes(q));
+  $("list").replaceChildren(...shown.map(x=>{
+    const li=document.createElement("li"),d=document.createElement("div");
+    const add=(tag,t,c)=>{const e=document.createElement(tag);e.textContent=t;if(c)e.className=c;d.append(e)};
+    add("div",x.Naam);
+    add("div",(x.Productnummer||"geen nummer")+" · "+x.Cat,"mut");
+    if(!x.Productnummer)add("div","Productnummer ontbreekt","warn");
+    else if(names[x.Productnummer].size>1)add("div","Nummer ook bij een ander artikel","warn");
+    const btn=(t,label,fn,c)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.title=label;b.setAttribute("aria-label",label+": "+x.Naam);b.onclick=fn;if(c)b.className=c;return b};
+    li.append(d,btn("✎","Wijzig",()=>edit(x)),btn("✕","Verwijder",()=>remove(x),"del"));
+    return li;
+  }));
+  $("count").textContent=shown.length+" van "+items.length+" artikelen";
+  $("stat").textContent=dirty?"Nog niet opgeslagen in je gist.":"";
+}
+
+function reset(){editing=null;$("nr").value="";$("naam").value="";$("formTitle").textContent="Nieuw artikel";$("save").textContent="Toevoegen";$("cancel").hidden=true}
+function edit(x){
+  editing=x;$("nr").value=x.Productnummer;$("cat").value=x.Cat;$("naam").value=x.Naam;
+  $("formTitle").textContent="Artikel wijzigen";$("save").textContent="Wijziging bewaren";$("cancel").hidden=false;
+  say("");$("form").scrollIntoView({behavior:"smooth"});
+}
+function remove(x){
+  const i=items.indexOf(x);items.splice(i,1);removed={x,i};if(editing===x)reset();
+  $("undo").hidden=false;say("Verwijderd: "+x.Naam);changed();
+}
+$("undo").onclick=()=>{if(!removed)return;items.splice(removed.i,0,removed.x);say("Teruggezet: "+removed.x.Naam);removed=null;$("undo").hidden=true;changed()};
+$("cancel").onclick=()=>{reset();say("")};
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  const n={Productnummer:text($("nr").value),Cat:text($("cat").value),Naam:text($("naam").value)};
+  if(!n.Cat||!n.Naam)return say("Vul categorie en naam in.",true);
+  const dup=n.Productnummer&&items.find(x=>x!==editing&&x.Productnummer===n.Productnummer);
+  if(dup&&!confirm("Nummer "+n.Productnummer+" bestaat al bij:\n"+dup.Naam+"\n\nToch bewaren?"))return;
+  const old=editing;
+  if(old&&old.Cat===n.Cat)Object.assign(old,n);
+  else{
+    if(old)items.splice(items.indexOf(old),1);
+    const last=items.map(x=>x.Cat).lastIndexOf(n.Cat);
+    items.splice(last<0?items.length:last+1,0,{...old,...n});
+  }
+  reset();say((old?"Bewaard: ":"Toegevoegd: ")+n.Naam);changed();$("nr").focus();
+};
+
+const output=()=>JSON.stringify(items,null,2);
+$("copy").onclick=async()=>{
+  if(!items.length)return say("De lijst is leeg.",true);
+  try{await navigator.clipboard.writeText(output())}
+  catch(e){const t=$("paste");t.closest("details").open=true;t.value=output();t.select();if(!document.execCommand("copy"))return say("Kopieer de tekst uit het plakvak zelf.",true)}
+  say("Lijst gekopieerd. Plak hem nu in je gist.");
+};
+$("down").onclick=()=>{
+  if(!items.length)return say("De lijst is leeg.",true);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([output()],{type:"application/json"}));
+  a.download="artikelen.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say("Bestand gedownload.");
+};
+const mayReplace=()=>!dirty||confirm("Je hebt wijzigingen die vervangen worden. Doorgaan?");
+function load(list,v=null){items=list;version=v;dirty=!v;removed=null;$("undo").hidden=true;reset();store();render();say(list.length+" artikelen geladen.")}
+
+const token=()=>$("token").value.trim();
+async function api(method,body){
+  const h={Accept:"application/vnd.github+json"};
+  if(token())h.Authorization="Bearer "+token();
+  const r=await fetch(API,{method,headers:h,body:body&&JSON.stringify(body),cache:"no-store"});
+  if(r.ok)return r.json();
+  if(r.status===401)throw new Error("de sleutel is ongeldig of verlopen");
+  if(method==="PATCH"&&(r.status===403||r.status===404))throw new Error("deze sleutel mag de gist niet wijzigen, controleer het vinkje 'gist' en het account");
+  throw new Error("GitHub gaf fout "+r.status);
+}
+async function readGist(){
+  const g=await api("GET"),f=Object.values(g.files)[0];
+  let c=f.content;
+  if(f.truncated){const r=await fetch(f.raw_url);if(!r.ok)throw new Error("bestand niet leesbaar");c=await r.text()}
+  return {name:f.filename,content:c,version:g.history[0].version};
+}
+async function fromGist(){
+  say("Laden…");
+  try{const g=await readGist();load(parse(g.content),g.version)}
+  catch(e){say("Laden uit gist mislukt ("+e.message+"). Open een bestand of plak de lijst.",true)}
+}
+$("push").onclick=async()=>{
+  if(saving)return;
+  if(!items.length)return say("De lijst is leeg.",true);
+  if(!token()){$("auth").open=true;$("token").focus();return say("Vul eerst je GitHub sleutel in.",true)}
+  saving=true;$("push").disabled=true;say("Opslaan…");
+  try{
+    const g=await readGist();
+    if(g.version!==version&&!confirm("De gist is anders dan de versie waarmee je begon. Overschrijven met jouw lijst?\n\nAnnuleren: er verandert niets."))return say("Niet opgeslagen.");
+    const at=edits,content=output();
+    const res=await api("PATCH",{files:{[g.name]:{content}}});
+    version=res.history[0].version;dirty=edits!==at;store();render();say("Opgeslagen in je gist.");
+  }catch(e){say("Opslaan mislukt: "+e.message+".",true)}
+  finally{saving=false;$("push").disabled=false}
+};
+function keepToken(){
+  try{if($("keep").checked&&token())localStorage.setItem(TKEY,token());else localStorage.removeItem(TKEY)}
+  catch(e){say("De sleutel kan in deze browser niet bewaard worden.",true)}
+}
+$("token").oninput=$("keep").onchange=keepToken;
+$("forget").onclick=()=>{$("token").value="";$("keep").checked=false;keepToken();say("Sleutel gewist.")};
+$("gist").onclick=()=>{if(mayReplace())fromGist()};
+$("open").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const l=parse(await f.text());if(mayReplace())load(l)}catch(err){say("Bestand niet gelezen: "+err.message,true)}
+};
+$("usePaste").onclick=()=>{
+  try{const l=parse($("paste").value);if(mayReplace()){load(l);$("paste").value=""}}catch(err){say("Lijst niet gelezen: "+err.message,true)}
+};
+$("q").oninput=$("filter").onchange=render;
+
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items)){items=s.items;dirty=s.dirty;version=s.version??null}
+  const t=localStorage.getItem(TKEY);if(t){$("token").value=t;$("keep").checked=true}}catch(e){}
+render();
+if(!items.length&&!dirty)fromGist();
+</script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Order drilling material</title>
+<meta name="theme-color" content="#0b6e73">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #f1f4f5; --surface: #ffffff; --fg: #13232b; --muted: #586a72; --line: #d6dee1;
+    --accent: #0b6e73; --accent-fg: #ffffff; --img-bg: #e6ecee; --danger: #b3261e;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-head: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e191e; --surface: #15252c; --fg: #e7eff1; --muted: #92a5ad; --line: #2a3e47;
+      --accent: #52c3c8; --accent-fg: #05262a; --img-bg: #1c3039; --danger: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 48px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1, h2 { font-family: var(--font-head); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; }
+  h2 { font-size: 1.15rem; }
+  .lead { color: var(--muted); margin: 6px 0 0; max-width: 60ch; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 24px; }
+  @media (min-width: 920px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+    .order { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  }
+  input, textarea {
+    font: inherit; color: var(--fg); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%; min-width: 0;
+  }
+  textarea { resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+  .chip {
+    font: inherit; font-size: 0.875rem; cursor: pointer; color: var(--fg);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .card.has-qty { border-color: var(--accent); }
+  .photo { aspect-ratio: 4 / 3; background: var(--img-bg); color: var(--accent); display: grid; place-items: center; }
+  .photo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .photo svg { width: 40%; height: auto; }
+  .info { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .code { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+  .name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .spec { color: var(--muted); font-size: 0.875rem; }
+  .stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; margin-top: auto; padding-top: 10px; }
+  .stepper button {
+    font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; color: var(--fg);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; height: 44px;
+  }
+  .stepper input { text-align: center; padding: 8px 4px; font-variant-numeric: tabular-nums; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .panel + .panel { margin-top: 16px; }
+  .lines { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 0.9375rem; }
+  .lines li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+  .lines .q { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 2.5ch; }
+  .lines small { color: var(--muted); display: block; overflow-wrap: anywhere; }
+  .empty, .nores, .loading { color: var(--muted); font-size: 0.9375rem; }
+  .empty { margin: 12px 0 0; }
+  .total { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
+  .field { display: grid; gap: 4px; margin-top: 12px; }
+  .field label { font-size: 0.875rem; font-weight: 500; }
+  .err { color: var(--danger); font-size: 0.8125rem; }
+  .btn {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 12px 16px; width: 100%;
+    background: var(--accent); color: var(--accent-fg); border: 1px solid var(--accent); margin-top: 16px;
+    display: block; text-align: center; text-decoration: none;
+  }
+  .btn.secondary { background: transparent; color: var(--accent); }
+  .result textarea { min-height: 220px; font-family: ui-monospace, Menlo, monospace; font-size: 0.8125rem; margin-top: 10px; }
+  .result p { margin: 8px 0 0; font-size: 0.875rem; color: var(--muted); }
+  .status { min-height: 1.4em; font-size: 0.875rem; margin-top: 8px; color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Order drilling material</h1>
+    <p class="lead">Choose your articles, set the quantities and fill in your details. You get a complete order text to send to the warehouse.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <label for="search" hidden>Search articles</label>
+      <input id="search" type="search" placeholder="Search by name or article number" autocomplete="off">
+      <div class="chips" id="chips" role="group" aria-label="Category"></div>
+      <p class="loading" id="loading" role="status">Loading articles...</p>
+      <div class="grid" id="grid"></div>
+      <p class="nores" id="nores" hidden>No articles match your search.</p>
+    </main>
+
+    <aside class="order">
+      <section class="panel" aria-labelledby="sum-h">
+        <h2 id="sum-h">Your order</h2>
+        <p class="empty" id="empty">No articles yet. Set a quantity on an article to add it.</p>
+        <ul class="lines" id="lines"></ul>
+        <div class="total" id="total" hidden></div>
+      </section>
+
+      <section class="panel" aria-labelledby="who-h">
+        <h2 id="who-h">Your details</h2>
+        <div class="field"><label for="f-name">Name</label><input id="f-name" autocomplete="name"><span class="err" id="e-name"></span></div>
+        <div class="field"><label for="f-company">Company</label><input id="f-company" autocomplete="organization"></div>
+        <div class="field"><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email"><span class="err" id="e-email"></span></div>
+        <div class="field"><label for="f-country">Country</label><input id="f-country" autocomplete="country-name"></div>
+        <div class="field"><label for="f-note">Remarks</label><textarea id="f-note" rows="3"></textarea></div>
+        <button class="btn" id="make" type="button">Create order</button>
+        <div class="status" id="status" role="status"></div>
+      </section>
+
+      <section class="panel result" id="result" hidden aria-labelledby="res-h">
+        <h2 id="res-h">Order ready to send</h2>
+        <textarea id="out" readonly aria-label="Order text"></textarea>
+        <button class="btn" id="copy" type="button">Copy order text</button>
+        <a class="btn secondary" id="mail" href="#">Open in mail app</a>
+        <p>Paste the text in an email to the warehouse. The order is only sent when you send that email yourself.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+  /* ---- Settings ---- */
+  // Warehouse address that receives the order email.
+  var ORDER_EMAIL = "";
+  // Same gist as the artikelen generator.
+  var GIST_API = "https://api.github.com/gists/ca6b0719eca86fc342b50f18cf8448f1";
+  // Only these categories are shown. Use null to show every category.
+  var SHOW_CATS = ["Boren Gedore", "Boren Pennetjes systeem", "Grondboren"];
+  // Optional English category names. Missing names are shown as in the list.
+  var CAT_LABELS = {};
+  // If an article has a field "NaamEN" it is shown instead of "Naam".
+
+  var ARTICLES = [];
+  var BY_NR = {};
+  var qty = {};
+  var cat = "all";
+  var $ = function (id) { return document.getElementById(id); };
+
+  var PLACEHOLDER = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 6h12v10H26z"/><path d="M28 16v6h8v-6"/><path d="M28 22l8 6-8 6 8 6-8 6 8 6"/></svg>';
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+  function label(a) { return a.NaamEN || a.Naam; }
+  function isSet(a) { return Array.isArray(a.Set) && a.Set.length > 0; }
+  function catLabel(c) { return CAT_LABELS[c] || c; }
+
+  function load() {
+    $("loading").hidden = false;
+    $("loading").textContent = "Loading articles...";
+    fetch(GIST_API, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("GitHub error " + r.status); return r.json(); })
+      .then(function (g) {
+        var f = Object.values(g.files)[0];
+        if (f.truncated) return fetch(f.raw_url).then(function (r) { return r.text(); });
+        return f.content;
+      })
+      .then(function (txt) {
+        var all = JSON.parse(txt.replace(/^\uFEFF/, ""));
+        if (!Array.isArray(all)) throw new Error("Unexpected list format");
+        all.forEach(function (a) { if (a && a.Productnummer) BY_NR[a.Productnummer] = BY_NR[a.Productnummer] || a; });
+        var seen = {};
+        ARTICLES = all.filter(function (a) {
+          if (!a || !a.Productnummer || !a.Naam) return false;
+          if (SHOW_CATS && SHOW_CATS.indexOf(a.Cat) === -1) return false;
+          if (seen[a.Productnummer]) return false;
+          seen[a.Productnummer] = true;
+          return true;
+        });
+        $("loading").hidden = true;
+        renderChips(); renderGrid(); renderSummary();
+      })
+      .catch(function (e) {
+        $("loading").innerHTML = 'The article list could not be loaded (' + esc(e.message) + '). <button type="button" class="chip" id="retry">Try again</button>';
+      });
+  }
+
+  function categories() {
+    var out = [];
+    ARTICLES.forEach(function (a) { if (a.Cat && out.indexOf(a.Cat) === -1) out.push(a.Cat); });
+    return out;
+  }
+
+  function renderChips() {
+    var cats = categories();
+    if (cats.length < 2) { $("chips").innerHTML = ""; return; }
+    var all = [["all", "All"]].concat(cats.map(function (c) { return [c, catLabel(c)]; }));
+    $("chips").innerHTML = all.map(function (c) {
+      return '<button type="button" class="chip" data-cat="' + esc(c[0]) + '" aria-pressed="' + (cat === c[0]) + '">' + esc(c[1]) + "</button>";
+    }).join("");
+  }
+
+  function matches(a) {
+    var q = $("search").value.trim().toLowerCase();
+    if (cat !== "all" && a.Cat !== cat) return false;
+    if (!q) return true;
+    return (label(a) + " " + a.Naam + " " + a.Productnummer).toLowerCase().indexOf(q) !== -1;
+  }
+
+  function setLine(a) {
+    return a.Set.map(function (p) {
+      var x = BY_NR[p.Productnummer];
+      return p.Aantal + " x " + (x ? label(x) : p.Productnummer);
+    }).join(", ");
+  }
+
+  function renderGrid() {
+    var list = ARTICLES.filter(matches);
+    $("nores").hidden = list.length > 0 || !ARTICLES.length;
+    $("grid").innerHTML = list.map(function (a) {
+      var n = qty[a.Productnummer] || 0;
+      var photo = /^https:\/\//.test(a.Afbeelding || "")
+        ? '<img src="' + esc(a.Afbeelding) + '" alt="' + esc(label(a)) + '" loading="lazy">'
+        : PLACEHOLDER;
+      var nm = esc(label(a));
+      return '<article class="card' + (n ? " has-qty" : "") + '" data-nr="' + esc(a.Productnummer) + '">' +
+        '<div class="photo">' + photo + "</div>" +
+        '<div class="info">' +
+          '<span class="code">' + esc(a.Productnummer) + "</span>" +
+          '<span class="name">' + nm + "</span>" +
+          (isSet(a) ? '<span class="spec">Set: ' + esc(setLine(a)) + "</span>" : "") +
+          '<div class="stepper">' +
+            '<button type="button" data-act="dec" aria-label="Less ' + nm + '">&minus;</button>' +
+            '<input type="number" inputmode="numeric" min="0" max="999" value="' + n + '" aria-label="Quantity ' + nm + '">' +
+            '<button type="button" data-act="inc" aria-label="More ' + nm + '">+</button>' +
+          "</div></div></article>";
+    }).join("");
+    // Broken photo: show the placeholder instead.
+    Array.prototype.forEach.call($("grid").querySelectorAll(".photo img"), function (img) {
+      img.addEventListener("error", function () { img.parentNode.innerHTML = PLACEHOLDER; });
+    });
+  }
+
+  function setQty(nr, n) {
+    n = Math.max(0, Math.min(999, parseInt(n, 10) || 0));
+    if (n) qty[nr] = n; else delete qty[nr];
+    var cards = $("grid").querySelectorAll(".card");
+    Array.prototype.forEach.call(cards, function (card) {
+      if (card.getAttribute("data-nr") !== nr) return;
+      card.classList.toggle("has-qty", n > 0);
+      var inp = card.querySelector("input");
+      if (document.activeElement !== inp) inp.value = n;
+    });
+    renderSummary();
+  }
+
+  function ordered() {
+    return ARTICLES.filter(function (a) { return qty[a.Productnummer]; });
+  }
+
+  function renderSummary() {
+    var items = ordered();
+    var pieces = items.reduce(function (s, a) { return s + qty[a.Productnummer]; }, 0);
+    $("empty").hidden = items.length > 0;
+    $("total").hidden = items.length === 0;
+    $("lines").innerHTML = items.map(function (a) {
+      return '<li><span class="q">' + qty[a.Productnummer] + " &times;</span><span>" + esc(label(a)) +
+        "<small>" + esc(a.Productnummer) + (isSet(a) ? " &middot; " + esc(setLine(a)) : "") + "</small></span></li>";
+    }).join("");
+    $("total").textContent = items.length + (items.length === 1 ? " article, " : " articles, ") + pieces + (pieces === 1 ? " piece" : " pieces");
+  }
+
+  function buildText() {
+    var L = ["ORDER DRILLING MATERIAL", ""];
+    L.push("Name: " + $("f-name").value.trim());
+    if ($("f-company").value.trim()) L.push("Company: " + $("f-company").value.trim());
+    L.push("Email: " + $("f-email").value.trim());
+    if ($("f-country").value.trim()) L.push("Country: " + $("f-country").value.trim());
+    L.push("", "Articles:");
+    ordered().forEach(function (a) {
+      L.push(qty[a.Productnummer] + " x " + label(a) + " (" + a.Productnummer + ")");
+      if (isSet(a)) L.push("   set contains: " + setLine(a));
+    });
+    if ($("f-note").value.trim()) L.push("", "Remarks: " + $("f-note").value.trim());
+    return L.join("\n");
+  }
+
+  function makeOrder() {
+    var ok = true;
+    $("e-name").textContent = ""; $("e-email").textContent = ""; $("status").textContent = "";
+    if (!$("f-name").value.trim()) { $("e-name").textContent = "Enter your name."; ok = false; }
+    if (!/^\S+@\S+\.\S+$/.test($("f-email").value.trim())) { $("e-email").textContent = "Enter a valid email address."; ok = false; }
+    if (!ordered().length) { $("status").style.color = "var(--danger)"; $("status").textContent = "Add at least one article."; ok = false; }
+    if (!ok) return;
+    var text = buildText();
+    $("out").value = text;
+    $("mail").setAttribute("href", "mailto:" + encodeURIComponent(ORDER_EMAIL) + "?subject=" + encodeURIComponent("Order drilling material") + "&body=" + encodeURIComponent(text));
+    $("result").hidden = false;
+    $("status").style.color = "var(--accent)";
+    $("status").textContent = "Order text created below.";
+    $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function copyOrder() {
+    var ta = $("out");
+    function fallback() { ta.focus(); ta.select(); $("status").textContent = "Select the text and copy it."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () {
+        $("status").style.color = "var(--accent)";
+        $("status").textContent = "Copied. Paste it in an email to the warehouse.";
+      }, fallback);
+    } else { fallback(); }
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.target.id === "retry") { load(); return; }
+    var chip = e.target.closest(".chip[data-cat]");
+    if (chip) { cat = chip.getAttribute("data-cat"); renderChips(); renderGrid(); return; }
+    var btn = e.target.closest(".stepper button");
+    if (btn) {
+      var nr = btn.closest(".card").getAttribute("data-nr");
+      var cur = qty[nr] || 0;
+      setQty(nr, btn.getAttribute("data-act") === "inc" ? cur + 1 : cur - 1);
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.matches(".stepper input")) setQty(e.target.closest(".card").getAttribute("data-nr"), e.target.value);
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.matches(".stepper input")) e.target.value = qty[e.target.closest(".card").getAttribute("data-nr")] || 0;
+  });
+  $("search").addEventListener("input", renderGrid);
+  $("make").addEventListener("click", makeOrder);
+  $("copy").addEventListener("click", copyOrder);
+
+  renderSummary();
+  load();
+</script>
+</body>
+</html>

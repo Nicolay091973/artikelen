@@ -2,7 +2,8 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#073780" />
   <title>Eurofins Magazijn Bestelapp</title>
   <style>
     :root {
@@ -398,6 +399,148 @@
       font-size: 0.82rem;
     }
 
+    /* Mobile app layout */
+    :root {
+      --bg: #f0f1f3;
+      --surface: #fff;
+      --surface-2: #e7ecf1;
+      --text: #17191c;
+      --muted: #68717b;
+      --primary: #003780;
+      --primary-hover: #002d68;
+      --primary-soft: #dce8f8;
+      --accent: #ed892f;
+      --border: #d9dfe5;
+      --radius: 14px;
+      --field: #fff;
+      --step-bg: #ececec;
+      --plus-bg: #fbe5d3;
+    }
+    [data-theme="dark"] {
+      --bg: #101010;
+      --surface: #1d2733;
+      --surface-2: #303d4b;
+      --text: #f1f1f1;
+      --muted: #bdc2c8;
+      --primary: #003780;
+      --primary-hover: #06488f;
+      --primary-soft: #1c3049;
+      --border: #354454;
+      --field: #242424;
+      --step-bg: #414141;
+      --plus-bg: #44352d;
+    }
+    [hidden] { display: none !important; }
+    body { font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.4; }
+    header, [data-theme="dark"] header {
+      min-height: 56px;
+      padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+      background: #073780;
+      border: 0;
+      box-shadow: none;
+      gap: 0;
+    }
+    .header-left { flex: 1; min-width: 0; padding-left: 8px; }
+    .brand-title { font-size: 1.05rem; }
+    .brand-sub { font-size: 0.75rem; line-height: 1.1; }
+    .header-actions { gap: 0; flex-wrap: nowrap; }
+    .icon-btn {
+      width: 42px;
+      height: 48px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      position: relative;
+      justify-content: center;
+    }
+    .icon-btn svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .badge { position: absolute; top: 4px; right: 2px; min-width: 18px; padding: 0 4px; color: #281500; }
+    .app-menu { position: absolute; right: 8px; top: calc(52px + env(safe-area-inset-top, 0px)); z-index: 50; min-width: 190px; padding: 6px 0; background: var(--surface); color: var(--text); border-radius: 4px; box-shadow: 0 4px 12px #0005; }
+    .app-menu button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; background: none; color: inherit; border: 0; text-align: left; cursor: pointer; }
+    .app-menu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .app-menu button:hover { background: var(--surface-2); }
+    main { max-width: 760px; padding: 0 max(10px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+    footer { display: none; }
+    .input, textarea.input, select.input { background: var(--field); color: var(--text); }
+    .input::placeholder { color: var(--muted); opacity: 1; }
+    .btn-primary { background: #003780; }
+    #screen-setup .card { width: calc(100% - 40px); max-width: 400px !important; margin: 24px auto !important; padding: 20px; background: var(--field); border: 0; }
+    #screen-start .card { max-width: 420px !important; margin: 0 auto !important; padding: 0 10px 24px; background: transparent; border: 0; box-shadow: none; }
+    #screen-setup .form-group, #screen-start .form-group, #screen-settings .form-group { position: relative; margin-bottom: 16px; }
+    #screen-setup .form-group label, #screen-start .form-group label, #screen-settings .form-group label {
+      position: absolute; z-index: 1; top: -8px; left: 16px; padding: 0 4px; margin: 0;
+      background: var(--field); color: var(--muted); font-size: 0.74rem; font-weight: 400;
+    }
+    #screen-setup .form-group:not(:has(input:focus)):has(input:placeholder-shown) label,
+    #screen-start .form-group:not(:has(input:focus)):has(input:placeholder-shown) label { display: none; }
+    #screen-setup .form-group input, #screen-start .form-group input {
+      height: 54px; padding-left: 48px; border: 1px solid #6f6f6f; border-radius: 9px; font-size: 1rem;
+    }
+    #screen-setup .form-group::before, #screen-start .form-group::before {
+      content: ""; position: absolute; left: 15px; top: 17px; width: 20px; height: 20px;
+      background: var(--muted); mask: var(--field-icon) center / contain no-repeat; -webkit-mask: var(--field-icon) center / contain no-repeat; pointer-events: none;
+    }
+    .icon-person { --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z'/%3E%3C/svg%3E"); }
+    .icon-code { --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 5h-3V4a3 3 0 0 0-6 0v1H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2zM11 4a1 1 0 0 1 2 0v4h-2zm1 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-4 8c0-1.6 1.8-2.5 4-2.5s4 .9 4 2.5z'/%3E%3C/svg%3E"); }
+    .icon-phone { --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.3 1.2.4 2.5.6 3.8.6.4 0 .7.3.7.7V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.8c.4 0 .7.3.7.7 0 1.3.2 2.6.6 3.8.1.4 0 .8-.3 1.1z'/%3E%3C/svg%3E"); }
+    .icon-mail { --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5h18v14H3zm9 7 8-5H4z'/%3E%3C/svg%3E"); }
+    #screen-setup .btn-primary, #screen-start .btn-primary, #screen-settings form .btn-primary { width: 100%; min-height: 50px; border-radius: 8px; }
+    #screen-setup .btn-primary { margin-top: 40px; }
+    #screen-start .btn-primary { margin-top: 16px; }
+    .wordmark { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 70px 0 55px; color: #203d8a; font-size: 2.3rem; font-weight: 700; letter-spacing: .03em; line-height: 1; }
+    .wordmark-mark { width: 54px; height: 54px; position: relative; flex: none; }
+    .wordmark-mark i { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: #264691; }
+    .wordmark-mark i:nth-child(1) { left: 20px; top: 0; background: #ed872d; }
+    .wordmark-mark i:nth-child(2) { left: 36px; top: 8px; background: #e98226; }
+    .wordmark-mark i:nth-child(3) { left: 40px; top: 25px; background: #9399c8; }
+    .wordmark-mark i:nth-child(4) { left: 27px; top: 39px; background: #ee8b2f; }
+    .wordmark-mark i:nth-child(5) { left: 10px; top: 40px; }
+    .wordmark-mark i:nth-child(6) { left: 0; top: 25px; }
+    .wordmark-mark i:nth-child(7) { left: 3px; top: 8px; background: #e99e71; }
+    .wordmark-mark i:nth-child(8) { left: 15px; top: 15px; background: #adb0d4; }
+    .wordmark-mark i:nth-child(9) { left: 25px; top: 25px; background: #5366a3; }
+    .search-bar { margin: 10px 0; }
+    .search-bar input { min-height: 50px; padding-left: 44px; }
+    .search-bar::before { content: ""; position: absolute; left: 16px; top: 16px; width: 15px; height: 15px; border: 2px solid var(--muted); border-radius: 50%; }
+    .search-bar::after { content: ""; position: absolute; left: 29px; top: 29px; width: 8px; height: 2px; background: var(--muted); transform: rotate(45deg); }
+    .chips { gap: 8px; margin: 0 0 8px; padding-bottom: 8px; scrollbar-width: none; }
+    .chip { border-radius: 18px; padding: 12px 14px; background: var(--surface-2); }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #17120e; }
+    .product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; }
+    .product-card { gap: 0; padding: 10px 12px; }
+    .product-card.selected { border-color: #ef7c00; box-shadow: 0 0 0 1px #ef7c00; }
+    .product-thumb { width: 66px; height: 66px; background: #fff; }
+    .product-thumb img { object-fit: contain; }
+    .product-title { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+    .product-meta { font-size: .85rem; }
+    .qty-row { justify-content: flex-end; margin-top: 6px; }
+    .stepper { gap: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+    .stepper button { width: 44px; height: 44px; border-radius: 50%; background: var(--step-bg); color: var(--muted); }
+    .stepper button:last-child { background: var(--plus-bg); color: #aa570e; }
+    .stepper input { width: 58px; height: 46px; border: 1px solid var(--border); border-radius: 9px; background: var(--field); appearance: textfield; }
+    .stepper input::-webkit-inner-spin-button { appearance: none; }
+    .product-note { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px; border-radius: 8px; background: var(--bg); }
+    .product-note svg { flex: none; width: 18px; height: 18px; margin-left: 6px; fill: #0057a3; }
+    .product-note input { min-height: 44px; }
+    #screen-settings .card { padding: 0; margin: 18px 4px 28px; border: 0; box-shadow: none; background: transparent; }
+    #screen-settings h2 { font-size: 1rem; margin-bottom: 20px; }
+    #screen-settings .form-group label { background: var(--bg); }
+    #screen-settings .form-group input { height: 52px; border-radius: 4px; }
+    #screen-settings .preferences { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--border); }
+    #screen-settings .switch-row { border: 0; padding: 0 0 18px; }
+    #screen-settings .switch-row label { font-weight: 400; }
+    #screen-settings .switch-row .muted { display: block; max-width: 230px; }
+    #set-cc-enabled { appearance: none; width: 48px; height: 29px; border-radius: 20px; border: 2px solid #858991; background: #dfe1e6; position: relative; cursor: pointer; flex: none; }
+    #set-cc-enabled::before { content: ""; position: absolute; top: 4px; left: 4px; width: 17px; height: 17px; border-radius: 50%; background: #777b83; }
+    #set-cc-enabled:checked { background: #8ca9d0; border-color: #8ca9d0; }
+    #set-cc-enabled:checked::before { left: 23px; background: #003780; }
+    .support-block { display: flex; gap: 16px; padding: 18px 0; align-items: flex-start; }
+    .support-block > span { color: #003780; font-size: 1.25rem; }
+    .support-block .muted, .support-block small { display: block; }
+    .support-block small { color: var(--muted); font-style: italic; }
+    .version-block { border-top: 1px solid var(--border); }
+
     @media print {
       header, footer, .no-print, .modal-backdrop { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
@@ -412,23 +555,36 @@
 <body>
 
   <header class="no-print">
+    <button class="icon-btn" id="back-btn" type="button" onclick="goBack()" aria-label="Terug" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+    </button>
     <div class="header-left">
-      <div style="font-size:1.5rem">📦</div>
       <div>
-        <div class="brand-title">Eurofins Magazijn</div>
-        <div class="brand-sub" id="header-sub">Bestelapp (Webversie)</div>
+        <div class="brand-title" id="header-title">Eerste Setup</div>
+        <div class="brand-sub" id="header-sub" hidden></div>
       </div>
     </div>
     <div class="header-actions" id="header-actions">
-      <button class="icon-btn" onclick="openCart()" title="Winkelwagen">
-        🛒 <span class="badge" id="cart-badge">0</span>
+      <button class="icon-btn" id="cart-btn" type="button" onclick="openCart()" aria-label="Winkelwagen" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01"/></svg>
+        <span class="badge" id="cart-badge">0</span>
       </button>
-      <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Thema wisselen">🌙</button>
-      <button class="icon-btn" onclick="navigate('products')" id="nav-products">Artikelen</button>
-      <button class="icon-btn" onclick="navigate('history')" id="nav-history">Geschiedenis</button>
-      <button class="icon-btn" onclick="navigate('settings')" id="nav-settings">Instellingen</button>
-      <button class="icon-btn" onclick="navigate('help')" id="nav-help">Help</button>
+      <button class="icon-btn" id="reset-btn" type="button" onclick="resetAllData()" aria-label="Alle gegevens verwijderen" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 4h6M7 7l1 13h8l1-13M10 10v7m4-7v7"/></svg>
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" type="button" aria-label="Thema wisselen"></button>
+      <button class="icon-btn" onclick="syncProducts(true)" type="button" aria-label="Productlijst synchroniseren">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2"/></svg>
+      </button>
+      <button class="icon-btn" id="menu-btn" type="button" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false" aria-controls="app-menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg>
+      </button>
     </div>
+    <nav id="app-menu" class="app-menu" aria-label="Navigatie" hidden>
+      <button type="button" onclick="navigate('history')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7M3 6v6h6m3-5v5l3 2"/></svg>Geschiedenis</button>
+      <button type="button" onclick="navigate('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg>Instellingen</button>
+      <button type="button" onclick="navigate('help')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2.5M12 17h.01"/></svg>Help</button>
+    </nav>
   </header>
 
   <main class="no-print">
@@ -436,28 +592,22 @@
     <!-- 1. SETUP SCREEN -->
     <section id="screen-setup" class="screen">
       <div class="card" style="max-width:560px; margin: 20px auto;">
-        <h2>Eerste Setup</h2>
-        <p class="muted">Vul de gegevens van de rayonmedewerker in om te starten.</p>
         <form id="setup-form" onsubmit="saveSetup(event)">
-          <div class="form-group">
-            <label for="setup-naam">Naam rayonmedewerker *</label>
-            <input class="input" id="setup-naam" required placeholder="Bijv. Jan Jansen" />
+          <div class="form-group icon-person">
+            <label for="setup-naam">Naam</label>
+            <input class="input" id="setup-naam" required placeholder="Naam" autocomplete="name" />
           </div>
-          <div class="form-group">
-            <label for="setup-code">Code rayonmedewerker</label>
-            <input class="input" id="setup-code" />
+          <div class="form-group icon-code">
+            <label for="setup-code">Code</label>
+            <input class="input" id="setup-code" placeholder="Code" autocapitalize="characters" />
           </div>
-          <div class="form-group">
+          <div class="form-group icon-phone">
             <label for="setup-tel">Telefoonnummer</label>
-            <input class="input" id="setup-tel" placeholder="Bijv. 06-12345678" />
+            <input class="input" id="setup-tel" type="tel" placeholder="Telefoonnummer" autocomplete="tel" />
           </div>
-          <div class="form-group">
-            <label for="setup-cc-email">CC E-mailadres</label>
-            <input class="input" id="setup-cc-email" type="email" placeholder="voorbeeld@eurofins.com" />
-          </div>
-          <div class="switch-row">
-            <label for="setup-cc-enabled" style="margin:0; font-weight:600;">Ontvang zelf een CC van elke bestelling</label>
-            <input type="checkbox" id="setup-cc-enabled" style="width:20px; height:20px;" />
+          <div class="form-group icon-mail">
+            <label for="setup-cc-email">E-mail</label>
+            <input class="input" id="setup-cc-email" type="email" placeholder="E-mail" autocomplete="email" />
           </div>
           <div style="margin-top:16px;">
             <button type="submit" class="btn btn-primary" style="width:100%;">Opslaan &amp; Starten</button>
@@ -469,16 +619,18 @@
     <!-- 2. START / HULPKRACHT SCREEN -->
     <section id="screen-start" class="screen">
       <div class="card" style="max-width:560px; margin: 20px auto;">
-        <h2>Start bestelling</h2>
-        <p class="muted">Vul de naam en code van de hulpkracht in of kies een suggestie. Tik op <strong>Start bestelling</strong>.</p>
+        <div class="wordmark" aria-label="Eurofins">
+          <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span>eurofins</span>
+        </div>
         <form onsubmit="startOrder(event)">
-          <div class="form-group">
-            <label for="hulp-naam">Naam hulpkracht *</label>
-            <input class="input" id="hulp-naam" required placeholder="Vul naam in" />
+          <div class="form-group icon-person">
+            <label for="hulp-naam">Naam hulpkracht</label>
+            <input class="input" id="hulp-naam" required placeholder="Naam hulpkracht" />
           </div>
-          <div class="form-group">
-            <label for="hulp-code">Code hulpkracht *</label>
-            <input class="input" id="hulp-code" required placeholder="Vul code in" />
+          <div class="form-group icon-code">
+            <label for="hulp-code">Code hulpkracht</label>
+            <input class="input" id="hulp-code" required placeholder="Code hulpkracht" autocapitalize="characters" />
           </div>
           <div id="hulp-suggestions-wrap" style="margin-bottom:14px; display:none;">
             <div class="muted" style="font-size:0.82rem; font-weight:600;">Recente hulpkrachten:</div>
@@ -491,19 +643,8 @@
 
     <!-- 3. PRODUCTS SCREEN -->
     <section id="screen-products" class="screen">
-      <div class="row-between" style="margin-bottom:12px;">
-        <div>
-          <h2 style="margin-bottom:2px;">Artikelen</h2>
-          <div class="muted" id="active-user-label">Geen hulpkracht geselecteerd</div>
-        </div>
-        <div class="row">
-          <button class="btn btn-secondary btn-sm" onclick="navigate('start')">Andere hulpkracht</button>
-          <button class="btn btn-secondary btn-sm" onclick="syncProducts(true)">↻ Productlijst synchroniseren</button>
-        </div>
-      </div>
-
       <div class="search-bar">
-        <input class="input" id="search-input" placeholder="Zoek op naam of productnummer..." oninput="onSearchInput()" />
+        <input class="input" id="search-input" aria-label="Zoek product" placeholder="Zoek product..." oninput="onSearchInput()" />
         <button class="clear-search" id="clear-search-btn" onclick="clearSearch()" title="Zoektekst wissen">✕</button>
       </div>
 
@@ -534,27 +675,42 @@
         <h2>Gegevens Rayonmedewerker</h2>
         <form onsubmit="saveSettings(event)">
           <div class="form-group">
-            <label for="set-naam">Naam rayonmedewerker *</label>
-            <input class="input" id="set-naam" required />
+            <label for="set-naam">Naam</label>
+            <input class="input" id="set-naam" required placeholder=" " />
           </div>
           <div class="form-group">
-            <label for="set-code">Code rayonmedewerker</label>
-            <input class="input" id="set-code" />
+            <label for="set-code">Code</label>
+            <input class="input" id="set-code" placeholder=" " />
           </div>
           <div class="form-group">
             <label for="set-tel">Telefoonnummer</label>
-            <input class="input" id="set-tel" />
+            <input class="input" id="set-tel" type="tel" placeholder=" " />
           </div>
           <div class="form-group">
-            <label for="set-cc-email">CC E-mailadres</label>
-            <input class="input" id="set-cc-email" type="email" />
-          </div>
-          <div class="switch-row">
-            <label for="set-cc-enabled" style="margin:0; font-weight:600;">Ontvang zelf een CC van elke bestelling</label>
-            <input type="checkbox" id="set-cc-enabled" style="width:20px; height:20px;" />
+            <label for="set-email">E-mailadres</label>
+            <input class="input" id="set-email" type="email" placeholder=" " />
           </div>
           <div style="margin-top:14px;">
             <button type="submit" class="btn btn-primary">Gegevens Opslaan</button>
+          </div>
+          <div class="preferences">
+            <h2>Voorkeuren &amp; Beheer</h2>
+            <div class="switch-row">
+              <label for="set-cc-enabled">Kopie naar eigen e-mail<span class="muted">Ontvang zelf een CC van elke bestelling</span></label>
+              <input type="checkbox" id="set-cc-enabled" role="switch" onchange="changeCcEnabled()" />
+            </div>
+            <div class="form-group" id="cc-email-group" hidden>
+              <label for="set-cc-email">CC E-mailadres</label>
+              <input class="input" id="set-cc-email" type="email" placeholder=" " onchange="saveCcEmail()" />
+            </div>
+            <div class="support-block">
+              <span aria-hidden="true">✉</span>
+              <div>Support &amp; Ontwikkeling <span class="muted">Inkoop-Agro@ftbnl.eurofins.com</span></div>
+            </div>
+            <div class="support-block version-block">
+              <span aria-hidden="true">ⓘ</span>
+              <div>App Versie <span class="muted">Webversie 1.2.0</span><small>Created by Nicolay Campschroer</small></div>
+            </div>
           </div>
         </form>
       </div>
@@ -606,7 +762,7 @@
         <h3>3. Artikelen &amp; winkelwagen</h3>
         <p class="muted">Zoek artikelen of filter op categorie. Sets voegen automatisch alle bijbehorende onderdelen toe. Open het winkelwagentje rechtsboven om aantallen en artikelopmerkingen te controleren. Je kunt daar ook een algemene opmerking toevoegen.</p>
         <h3>4. Rond de bestelling af</h3>
-        <p class="muted">Bij het versturen wordt je bestelling lokaal opgeslagen in de Geschiedenis, kun je direct een PDF-picklijst afdrukken/opslaan en wordt een e-mail voorbereid naar <code>Inkoop-Agro@ftbnl.eurofins.com</code>.</p>
+        <p class="muted">Bij het versturen wordt je bestelling lokaal opgeslagen in de Geschiedenis en wordt een e-mail voorbereid naar <code>magazijn-agro@ftbnl.eurofins.com</code>. Vanuit de geschiedenis kun je de picklijst afdrukken of als PDF opslaan.</p>
         <h3>5. Menu en geschiedenis</h3>
         <p class="muted">In Geschiedenis kun je een bestelling bekijken, de picklijst als PDF openen of een bestelling opnieuw plaatsen. Op dit toestel worden maximaal 250 bestellingen bewaard.</p>
         <h3>6. De app offline gebruiken</h3>
@@ -661,7 +817,7 @@
 
   <script>
     const PRODUCT_URL = "https://gist.githubusercontent.com/Nicolay091973/ca6b0719eca86fc342b50f18cf8448f1/raw/gistfile1.txt";
-    const ORDER_EMAIL = "Inkoop-Agro@ftbnl.eurofins.com";
+    const ORDER_EMAIL = "magazijn-agro@ftbnl.eurofins.com";
     const MAX_HISTORY = 250;
 
     const KEYS = {
@@ -669,6 +825,7 @@
       rayonNaam: "rayon_naam",
       rayonCode: "rayon_code",
       rayonTel: "rayon_telefoon",
+      rayonEmail: "rayon_email",
       rayonCcEmail: "rayon_cc_email",
       rayonCcEnabled: "rayon_cc_enabled",
       hulpHistorie: "hulp_historie",
@@ -687,7 +844,8 @@
       search: "",
       cart: {}, // { productnummer: { product, aantal, opmerking } }
       algemeneOpmerking: "",
-      activeHulp: null
+      activeHulp: null,
+      currentScreen: "setup"
     };
 
     function lsGet(key, fallback = null) {
@@ -743,35 +901,70 @@
     }
 
     function applyTheme() {
-      const isDark = lsGet(KEYS.theme, false);
+      const isDark = lsGet(KEYS.theme, matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-      document.getElementById("theme-btn").textContent = isDark ? "☀️" : "🌙";
+      document.getElementById("theme-btn").innerHTML = isDark
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>';
     }
     function toggleTheme() {
-      const next = !lsGet(KEYS.theme, false);
+      const next = document.documentElement.getAttribute("data-theme") !== "dark";
       lsSet(KEYS.theme, next);
       applyTheme();
       showToast(next ? "Donkere modus ingeschakeld" : "Lichte modus ingeschakeld");
     }
 
     function navigate(screenId) {
+      state.currentScreen = screenId;
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       const target = document.getElementById("screen-" + screenId);
       if (target) target.classList.add("active");
+      document.getElementById("header-title").textContent = {
+        setup: "Eerste Setup", start: "Nieuwe bestelling", products: "Bestelling",
+        history: "Geschiedenis", settings: "Instellingen", help: "Help"
+      }[screenId] || "Bestelling";
+      document.getElementById("back-btn").hidden = screenId === "setup" || screenId === "start";
+      document.getElementById("reset-btn").hidden = screenId !== "settings";
+      closeMenu();
+      updateActiveUserLabel();
+      updateCartBadge();
 
       if (screenId === "start") renderHulpSuggestions();
       if (screenId === "products") renderProducts();
       if (screenId === "history") renderHistory();
       if (screenId === "settings") loadSettingsForm();
+      window.scrollTo(0, 0);
     }
+
+    function closeMenu() {
+      document.getElementById("app-menu").hidden = true;
+      document.getElementById("menu-btn").setAttribute("aria-expanded", "false");
+    }
+    function toggleMenu() {
+      const menu = document.getElementById("app-menu");
+      menu.hidden = !menu.hidden;
+      document.getElementById("menu-btn").setAttribute("aria-expanded", String(!menu.hidden));
+    }
+    function goBack() {
+      if (state.currentScreen === "products") return navigate("start");
+      navigate(state.activeHulp ? "products" : (lsGet(KEYS.setupDone, false) ? "start" : "setup"));
+    }
+    document.addEventListener("click", e => {
+      if (!e.target.closest("#app-menu") && !e.target.closest("#menu-btn")) closeMenu();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeMenu();
+    });
 
     function saveSetup(e) {
       e.preventDefault();
       lsSet(KEYS.rayonNaam, document.getElementById("setup-naam").value.trim());
       lsSet(KEYS.rayonCode, document.getElementById("setup-code").value.trim());
       lsSet(KEYS.rayonTel, document.getElementById("setup-tel").value.trim());
-      lsSet(KEYS.rayonCcEmail, document.getElementById("setup-cc-email").value.trim());
-      lsSet(KEYS.rayonCcEnabled, document.getElementById("setup-cc-enabled").checked);
+      const email = document.getElementById("setup-cc-email").value.trim();
+      lsSet(KEYS.rayonEmail, email);
+      if (localStorage.getItem(KEYS.rayonCcEmail) === null) lsSet(KEYS.rayonCcEmail, email);
+      if (localStorage.getItem(KEYS.rayonCcEnabled) === null) lsSet(KEYS.rayonCcEnabled, false);
       lsSet(KEYS.setupDone, true);
       showToast("Setup opgeslagen");
       navigate("start");
@@ -781,8 +974,33 @@
       document.getElementById("set-naam").value = lsGet(KEYS.rayonNaam, "");
       document.getElementById("set-code").value = lsGet(KEYS.rayonCode, "");
       document.getElementById("set-tel").value = lsGet(KEYS.rayonTel, "");
+      document.getElementById("set-email").value = lsGet(KEYS.rayonEmail, "");
       document.getElementById("set-cc-email").value = lsGet(KEYS.rayonCcEmail, "");
       document.getElementById("set-cc-enabled").checked = !!lsGet(KEYS.rayonCcEnabled, false);
+      updateCcVisibility();
+    }
+
+    function updateCcVisibility() {
+      const enabled = document.getElementById("set-cc-enabled").checked;
+      const email = document.getElementById("set-cc-email");
+      document.getElementById("cc-email-group").hidden = !enabled;
+      email.disabled = !enabled;
+      if (enabled && !email.value) email.value = document.getElementById("set-email").value.trim();
+    }
+
+    function changeCcEnabled() {
+      updateCcVisibility();
+      lsSet(KEYS.rayonCcEnabled, document.getElementById("set-cc-enabled").checked);
+      if (document.getElementById("set-cc-enabled").checked) saveCcEmail();
+    }
+
+    function saveCcEmail() {
+      const email = document.getElementById("set-cc-email");
+      if (!email.checkValidity()) {
+        lsSet(KEYS.rayonCcEmail, "");
+        return showToast("Vul een geldig CC-e-mailadres in.");
+      }
+      lsSet(KEYS.rayonCcEmail, email.value.trim());
     }
 
     function saveSettings(e) {
@@ -790,6 +1008,7 @@
       lsSet(KEYS.rayonNaam, document.getElementById("set-naam").value.trim());
       lsSet(KEYS.rayonCode, document.getElementById("set-code").value.trim());
       lsSet(KEYS.rayonTel, document.getElementById("set-tel").value.trim());
+      lsSet(KEYS.rayonEmail, document.getElementById("set-email").value.trim());
       lsSet(KEYS.rayonCcEmail, document.getElementById("set-cc-email").value.trim());
       lsSet(KEYS.rayonCcEnabled, document.getElementById("set-cc-enabled").checked);
       showToast("Instellingen opgeslagen");
@@ -859,28 +1078,19 @@
     }
 
     function updateActiveUserLabel() {
-      const el = document.getElementById("active-user-label");
       const sub = document.getElementById("header-sub");
-      if (state.activeHulp) {
-        const txt = `Hulpkracht: ${state.activeHulp.naam} (${state.activeHulp.code})`;
-        el.textContent = txt;
-        sub.textContent = txt;
-      } else {
-        el.textContent = "Geen hulpkracht geselecteerd";
-        sub.textContent = "Bestelapp (Webversie)";
-      }
+      sub.hidden = state.currentScreen !== "products" || !state.activeHulp;
+      sub.textContent = state.activeHulp ? state.activeHulp.code : "";
     }
 
     function normalizeProducts(raw) {
       const list = Array.isArray(raw) ? raw : (raw && (raw.producten || raw.items));
       if (!Array.isArray(list)) throw new Error("Ongeldig productlijstformaat");
-      const seen = new Set();
-      return list.flatMap(p => {
+      const products = list.flatMap(p => {
         if (!p || typeof p !== "object") return [];
         const productnummer = String(p.Productnummer ?? p.productnummer ?? p.nr ?? p.id ?? "").trim();
         const naam = String(p.Naam ?? p.naam ?? p.name ?? "").trim();
-        if (!productnummer || !naam || seen.has(productnummer)) return [];
-        seen.add(productnummer);
+        if (!productnummer || !naam) return [];
         const parts = p.Set ?? p.onderdelen ?? p.items ?? [];
         return [{
           productnummer,
@@ -895,15 +1105,39 @@
           })) : []
         }];
       });
+      const counts = new Map();
+      products.forEach(p => counts.set(p.productnummer, (counts.get(p.productnummer) || 0) + 1));
+      const used = new Set(products.map(p => p.productnummer));
+      products.forEach(p => {
+        if (counts.get(p.productnummer) === 1) {
+          p.cartKey = p.productnummer;
+          return;
+        }
+        const base = `duplicate:${encodeURIComponent(p.productnummer)}:${encodeURIComponent(p.naam)}`;
+        let key = base, suffix = 2;
+        while (used.has(key)) key = `${base}:${suffix++}`;
+        used.add(key);
+        p.cartKey = key;
+      });
+      return products;
+    }
+
+    function cartKeyForProduct(product) {
+      const existing = Object.entries(state.cart).find(([, item]) =>
+        item.product.productnummer === product.productnummer && item.product.naam === product.naam);
+      if (existing) return existing[0];
+      if (product.cartKey) return product.cartKey;
+      if (!state.cart[product.productnummer]) return product.productnummer;
+      return `duplicate:${encodeURIComponent(product.productnummer)}:${encodeURIComponent(product.naam)}`;
     }
 
     function refreshMigratedCart() {
       let changed = false;
       Object.values(state.cart).forEach(item => {
         if (!item.product.missing) return;
-        const product = state.products.find(p => p.productnummer === item.product.productnummer);
-        if (product) {
-          item.product = product;
+        const matches = state.products.filter(p => p.productnummer === item.product.productnummer);
+        if (matches.length === 1) {
+          item.product = matches[0];
           changed = true;
         }
       });
@@ -912,7 +1146,10 @@
 
     async function syncProducts(manual = false) {
       const status = document.getElementById("sync-status");
-      if (manual) status.textContent = "De nieuwste artikelenlijst wordt opgehaald...";
+      if (manual) {
+        status.hidden = false;
+        status.textContent = "De nieuwste artikelenlijst wordt opgehaald...";
+      }
       try {
         const res = await fetch(PRODUCT_URL, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -923,9 +1160,11 @@
         refreshMigratedCart();
         lsSet(KEYS.productCache, { updatedAt: new Date().toISOString(), products: parsed });
         status.textContent = `Bijgewerkt (${parsed.length} artikelen)`;
+        status.hidden = true;
         if (manual) showToast("Productlijst bijgewerkt");
         renderProducts();
       } catch (err) {
+        status.hidden = false;
         const cached = lsGet(KEYS.productCache, null);
         if (cached && cached.products && cached.products.length) {
           state.products = cached.products;
@@ -954,6 +1193,7 @@
           refreshMigratedCart();
           lsSet(KEYS.productCache, { updatedAt: new Date().toISOString(), products: parsed });
           document.getElementById("sync-status").textContent = `Geïmporteerd (${parsed.length} artikelen)`;
+          document.getElementById("sync-status").hidden = true;
           showToast(`${parsed.length} artikelen geïmporteerd`);
           renderProducts();
         } catch {
@@ -980,13 +1220,15 @@
     }
 
     function renderCategories() {
-      const cats = ["Alles", ...new Set(state.products.map(p => p.categorie).filter(Boolean))];
+      const counts = new Map();
+      state.products.forEach(p => counts.set(p.categorie, (counts.get(p.categorie) || 0) + 1));
+      const cats = ["Alles", ...[...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a))];
       const el = document.getElementById("category-chips");
       el.innerHTML = "";
       cats.forEach(c => {
         const b = document.createElement("button");
         b.className = "chip" + (state.selectedCategory === c ? " active" : "");
-        b.textContent = c;
+        b.textContent = `${c} (${c === "Alles" ? state.products.length : counts.get(c)})`;
         b.onclick = () => {
           state.selectedCategory = c;
           renderProducts();
@@ -1015,10 +1257,11 @@
       noRes.style.display = "none";
 
       filtered.forEach(p => {
-        const entry = state.cart[p.productnummer];
+        const key = cartKeyForProduct(p);
+        const entry = state.cart[key];
         const qty = entry ? entry.aantal : 0;
         const card = document.createElement("div");
-        card.className = "product-card";
+        card.className = "product-card" + (qty ? " selected" : "");
 
         const image = safeImageUrl(p.afbeelding);
         const imgHtml = image
@@ -1030,21 +1273,21 @@
             <div class="product-thumb" onclick="openPhoto(${jsArg(p.naam)},${jsArg(image)})">${imgHtml}</div>
             <div style="flex:1; min-width:0;">
               <div class="product-title">${escapeHtml(p.naam)}</div>
-              <div class="product-meta">Nr: ${escapeHtml(p.productnummer)} · ${escapeHtml(p.categorie)}</div>
+              <div class="product-meta">${escapeHtml(p.productnummer)}</div>
               ${p.isSet ? `<span class="tag">SET</span>` : ""}
             </div>
           </div>
           <div class="qty-row">
             ${p.isSet
-              ? `<button class="btn btn-primary btn-sm" onclick="addSet(${jsArg(p.productnummer)})">+ Set toevoegen</button>`
+              ? `<button class="btn btn-primary btn-sm" onclick="addSet(${jsArg(key)})">+ Set toevoegen</button>`
               : `<div class="stepper">
-                  <button type="button" onclick="changeQty(${jsArg(p.productnummer)}, -1)">−</button>
-                  <input type="number" min="0" max="999" value="${qty}" onchange="setQty(${jsArg(p.productnummer)}, this.value)" />
-                  <button type="button" onclick="changeQty(${jsArg(p.productnummer)}, 1)">+</button>
+                  <button type="button" aria-label="Minder ${escapeAttr(p.naam)}" onclick="changeQty(${jsArg(key)}, -1)">−</button>
+                  <input type="number" min="0" max="999" value="${qty}" aria-label="Aantal ${escapeAttr(p.naam)}" onchange="setQty(${jsArg(key)}, this.value)" />
+                  <button type="button" aria-label="Meer ${escapeAttr(p.naam)}" onclick="changeQty(${jsArg(key)}, 1)">+</button>
                 </div>`
             }
-            <span class="muted" style="font-size:0.82rem;">${escapeHtml(p.eenheid || "stuk")}</span>
           </div>
+          ${qty ? `<div class="product-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5V20h2.5L18 8.5 15.5 6zM17 4.5l2.5 2.5 1-1a1.8 1.8 0 0 0-2.5-2.5z"/></svg><input class="input" aria-label="Opmerking ${escapeAttr(p.naam)}" placeholder="Opmerking toevoegen..." value="${escapeAttr(entry.opmerking || "")}" oninput="setItemNote(${jsArg(key)}, this.value)" /></div>` : ""}
         `;
         grid.appendChild(card);
       });
@@ -1061,8 +1304,8 @@
       document.getElementById("photo-modal").classList.add("open");
     }
 
-    function addSet(setNr) {
-      const setProd = state.products.find(p => p.productnummer === setNr);
+    function addSet(setKey) {
+      const setProd = state.products.find(p => (p.cartKey || p.productnummer) === setKey) || state.cart[setKey]?.product;
       if (!setProd || !Array.isArray(setProd.onderdelen) || !setProd.onderdelen.length) {
         return showToast("Ongeldige set in productlijst.");
       }
@@ -1070,11 +1313,13 @@
       for (const part of setProd.onderdelen) {
         const pn = part.productnummer;
         const cnt = part.aantal;
-        const target = state.products.find(p => p.productnummer === pn);
-        if (!target || target.isSet || !Number.isInteger(cnt) || cnt <= 0) {
+        const matches = state.products.filter(p => p.productnummer === pn);
+        const target = matches[0];
+        if (matches.length !== 1 || target.isSet || !Number.isInteger(cnt) || cnt <= 0) {
           return showToast("Set niet toegevoegd: een onderdeel is ongeldig of ontbreekt.");
         }
-        parts.set(pn, { target, count: (parts.get(pn)?.count || 0) + cnt });
+        const key = cartKeyForProduct(target);
+        parts.set(key, { target, count: (parts.get(key)?.count || 0) + cnt });
       }
       if ([...parts].some(([pn, part]) => (state.cart[pn]?.aantal || 0) + part.count > 999)) {
         return showToast("Set niet toegevoegd: maximaal 999 per artikel.");
@@ -1102,7 +1347,7 @@
       if (isNaN(num) || num <= 0) {
         delete state.cart[pn];
       } else {
-        const prod = state.products.find(p => p.productnummer === pn) || state.cart[pn]?.product;
+        const prod = state.cart[pn]?.product || state.products.find(p => (p.cartKey || p.productnummer) === pn);
         if (!prod) return;
         state.cart[pn] = {
           product: prod,
@@ -1129,15 +1374,16 @@
     function updateCartBadge() {
       const total = Object.values(state.cart).reduce((sum, item) => sum + item.aantal, 0);
       document.getElementById("cart-badge").textContent = total > 999 ? "999+" : String(total);
+      document.getElementById("cart-btn").hidden = state.currentScreen !== "products" || !total;
     }
 
     function openCart() {
       const body = document.getElementById("cart-body");
-      const items = Object.values(state.cart);
+      const items = Object.entries(state.cart);
       if (!items.length) {
         body.innerHTML = `<p class="muted" style="text-align:center;">Winkelwagen is leeg.</p>`;
       } else {
-        body.innerHTML = items.map(it => `
+        body.innerHTML = items.map(([key, it]) => `
           <div class="cart-item">
             <div class="row-between">
               <div>
@@ -1146,12 +1392,12 @@
                 ${it.product.isSet ? `<div class="muted">Per set: ${escapeHtml((it.product.onderdelen || []).map(part => `${part.aantal}x ${state.products.find(p => p.productnummer === part.productnummer)?.naam || part.productnummer}`).join(", "))}</div>` : ""}
               </div>
               <div class="stepper">
-                <button type="button" onclick="changeQty(${jsArg(it.product.productnummer)}, -1); openCart();">−</button>
-                <input type="number" min="0" max="999" value="${it.aantal}" onchange="setQty(${jsArg(it.product.productnummer)}, this.value); openCart();" />
-                <button type="button" onclick="changeQty(${jsArg(it.product.productnummer)}, 1); openCart();">+</button>
+                <button type="button" onclick="changeQty(${jsArg(key)}, -1); openCart();">−</button>
+                <input type="number" min="0" max="999" value="${it.aantal}" onchange="setQty(${jsArg(key)}, this.value); openCart();" />
+                <button type="button" onclick="changeQty(${jsArg(key)}, 1); openCart();">+</button>
               </div>
             </div>
-            <input class="input" placeholder="Opmerking..." value="${escapeAttr(it.opmerking || '')}" oninput="setItemNote(${jsArg(it.product.productnummer)}, this.value)" />
+            <input class="input" placeholder="Opmerking..." value="${escapeAttr(it.opmerking || '')}" oninput="setItemNote(${jsArg(key)}, this.value)" />
           </div>
         `).join("") + `
           <div class="form-group" style="margin-top:16px;">
@@ -1184,6 +1430,7 @@
         `Datum: ${new Date(order.datum).toLocaleString("nl-NL")}`,
         `Rayonmedewerker: ${order.rayonNaam}${order.rayonTel ? " | Tel: " + order.rayonTel : ""}`,
         ...(order.rayonCode ? [`Code rayonmedewerker: ${order.rayonCode}`] : []),
+        ...(order.rayonEmail ? [`E-mail rayonmedewerker: ${order.rayonEmail}`] : []),
         `-----------------------------------`,
         `Aantal | Nr. | Artikel`
       ];
@@ -1209,6 +1456,16 @@
         showToast("Kies eerst een hulpkracht");
         return navigate("start");
       }
+      const ccEnabled = !!lsGet(KEYS.rayonCcEnabled, false);
+      const ccEmail = lsGet(KEYS.rayonCcEmail, "");
+      if (ccEnabled) {
+        const field = document.createElement("input");
+        field.type = "email";
+        field.value = ccEmail;
+        if (!ccEmail.trim() || !field.checkValidity()) {
+          return showToast("Vul een geldig CC-e-mailadres in bij Instellingen.");
+        }
+      }
 
       const order = {
         id: "ORD-" + Date.now(),
@@ -1217,6 +1474,7 @@
         rayonNaam: lsGet(KEYS.rayonNaam, ""),
         rayonCode: lsGet(KEYS.rayonCode, ""),
         rayonTel: lsGet(KEYS.rayonTel, ""),
+        rayonEmail: lsGet(KEYS.rayonEmail, ""),
         algemeneOpmerking: state.algemeneOpmerking,
         items: items.map(it => ({
           productnummer: it.product.productnummer,
@@ -1237,8 +1495,6 @@
       lsSet(KEYS.orderHistory, history);
 
       // Prepare mailto
-      const ccEnabled = !!lsGet(KEYS.rayonCcEnabled, false);
-      const ccEmail = lsGet(KEYS.rayonCcEmail, "");
       const subject = `Bestelling ${order.hulpkracht.naam} (${order.hulpkracht.code})`;
       const body = buildEmailBody(order);
       let mailto = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -1310,7 +1566,8 @@
       if (Object.keys(state.cart).length && !confirm("De huidige winkelwagen vervangen door deze bestelling?")) return;
       state.cart = {};
       order.items.forEach(it => {
-        const prod = state.products.find(p => p.productnummer === it.productnummer) || {
+        const matches = state.products.filter(p => p.productnummer === it.productnummer);
+        const prod = matches.find(p => p.naam === it.naam) || (matches.length === 1 ? matches[0] : null) || {
           productnummer: it.productnummer,
           naam: it.naam,
           categorie: "Overig",
@@ -1318,7 +1575,7 @@
           isSet: !!it.onderdelen?.length,
           onderdelen: it.onderdelen || []
         };
-        state.cart[it.productnummer] = { product: prod, aantal: it.aantal, opmerking: it.opmerking || "" };
+        state.cart[cartKeyForProduct(prod)] = { product: prod, aantal: it.aantal, opmerking: it.opmerking || "" };
       });
       state.algemeneOpmerking = order.algemeneOpmerking || "";
       state.activeHulp = order.hulpkracht;
@@ -1354,6 +1611,9 @@
     // INIT
     (function init() {
       migratePreviousApp();
+      if (localStorage.getItem(KEYS.rayonEmail) === null && localStorage.getItem(KEYS.rayonCcEmail) !== null) {
+        lsSet(KEYS.rayonEmail, lsGet(KEYS.rayonCcEmail, ""));
+      }
       applyTheme();
       state.cart = lsGet(KEYS.cart, {});
       state.algemeneOpmerking = lsGet(KEYS.generalNote, "");

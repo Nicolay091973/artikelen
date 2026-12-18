@@ -1,174 +1,375 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Order drilling material</title>
-<meta name="theme-color" content="#0b6e73">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<title>Bestelling</title>
+<meta name="theme-color" content="#0d3b8c">
+<script>
+  try {
+    var th = localStorage.getItem("wbTheme");
+    if (!th) th = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", th);
+  } catch (e) {}
+</script>
 <style>
   :root {
-    --bg: #f1f4f5; --surface: #ffffff; --fg: #13232b; --muted: #586a72; --line: #d6dee1;
-    --accent: #0b6e73; --accent-fg: #ffffff; --img-bg: #e6ecee; --danger: #b3261e;
-    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-head: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --bar: #0d3b8c; --bg: #f3f5f9; --card: #ffffff; --text: #141b26; --muted: #667085; --line: #dde3ec;
+    --orange: #f28c28; --orange-soft: #fde9d3; --orange-ink: #b85d00; --btn: #e8ecf3; --danger: #c0352b;
+    --field: #ffffff; --primary: #0d3b8c; color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e191e; --surface: #15252c; --fg: #e7eff1; --muted: #92a5ad; --line: #2a3e47;
-      --accent: #52c3c8; --accent-fg: #05262a; --img-bg: #1c3039; --danger: #ff8a80;
-      color-scheme: dark;
-    }
+  :root[data-theme="dark"] {
+    --bar: #0b2a66; --bg: #0e151d; --card: #17212c; --text: #e8edf3; --muted: #93a1b3; --line: #29384a;
+    --orange: #f59a3d; --orange-soft: #3a2a14; --orange-ink: #f7b366; --btn: #223142; --danger: #ff8d84;
+    --field: #111a24; --primary: #1f5fd1; color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--fg);
-    font-family: var(--font-body); font-size: 16px; line-height: 1.5;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 24px 48px;
-  }
-  .wrap { max-width: 1120px; margin: 0 auto; }
-  h1, h2 { font-family: var(--font-head); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
-  h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; }
-  h2 { font-size: 1.15rem; }
-  .lead { color: var(--muted); margin: 6px 0 0; max-width: 60ch; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 24px; }
-  @media (min-width: 920px) {
-    .layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
-    .order { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
-  }
-  input, textarea {
-    font: inherit; color: var(--fg); background: var(--surface);
-    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%; min-width: 0;
-  }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, textarea { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 12px; width: 100%; min-width: 0; }
   textarea { resize: vertical; }
-  input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
-  .chip {
-    font: inherit; font-size: 0.875rem; cursor: pointer; color: var(--fg);
-    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
-  }
-  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-  .card.has-qty { border-color: var(--accent); }
-  .photo { aspect-ratio: 4 / 3; background: var(--img-bg); color: var(--accent); display: grid; place-items: center; }
-  .photo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
-  .photo svg { width: 40%; height: auto; }
-  .info { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
-  .code { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-  .name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-  .spec { color: var(--muted); font-size: 0.875rem; }
-  .stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; margin-top: auto; padding-top: 10px; }
-  .stepper button {
-    font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; color: var(--fg);
-    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; height: 44px;
-  }
-  .stepper input { text-align: center; padding: 8px 4px; font-variant-numeric: tabular-nums; }
-  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-  .panel + .panel { margin-top: 16px; }
-  .lines { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 0.9375rem; }
-  .lines li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
-  .lines .q { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 2.5ch; }
-  .lines small { color: var(--muted); display: block; overflow-wrap: anywhere; }
-  .empty, .nores, .loading { color: var(--muted); font-size: 0.9375rem; }
-  .empty { margin: 12px 0 0; }
-  .total { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
-  .field { display: grid; gap: 4px; margin-top: 12px; }
-  .field label { font-size: 0.875rem; font-weight: 500; }
-  .err { color: var(--danger); font-size: 0.8125rem; }
-  .btn {
-    font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 12px 16px; width: 100%;
-    background: var(--accent); color: var(--accent-fg); border: 1px solid var(--accent); margin-top: 16px;
-    display: block; text-align: center; text-decoration: none;
-  }
-  .btn.secondary { background: transparent; color: var(--accent); }
-  .result textarea { min-height: 220px; font-family: ui-monospace, Menlo, monospace; font-size: 0.8125rem; margin-top: 10px; }
-  .result p { margin: 8px 0 0; font-size: 0.875rem; color: var(--muted); }
-  .status { min-height: 1.4em; font-size: 0.875rem; margin-top: 8px; color: var(--accent); }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
   [hidden] { display: none !important; }
+  .col { max-width: 720px; margin: 0 auto; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+
+  /* top bar */
+  .bar { background: var(--bar); color: #fff; padding-top: env(safe-area-inset-top, 0px); }
+  .bar .in { display: flex; align-items: center; gap: 2px; min-height: 56px; }
+  .ttl { flex: 1; min-width: 0; line-height: 1.15; }
+  .ttl b { display: block; font-size: 1.05rem; }
+  .ttl small { display: block; font-size: 0.75rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ib { background: transparent; border: 0; color: inherit; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; position: relative; flex: none; }
+  .ib svg { width: 24px; height: 24px; }
+  .badge { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--orange); color: #1b1000; font-size: 0.7rem; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+  .menu { position: fixed; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 52px); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.25); min-width: 240px; overflow: hidden; z-index: 30; }
+  .menu button { display: block; width: 100%; text-align: left; background: transparent; border: 0; padding: 14px 16px; }
+  .menu button + button { border-top: 1px solid var(--line); }
+
+  /* setup + start */
+  .form { padding-block: 20px 40px; }
+  .logo { display: block; max-height: 96px; max-width: 70%; margin: 24px auto 16px; object-fit: contain; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .fld { display: block; margin-top: 12px; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+  .fld:first-child { margin-top: 0; }
+  .fld input { margin-top: 4px; font-weight: 400; font-size: 1rem; }
+  .err { color: var(--danger); font-size: 0.8125rem; font-weight: 400; min-height: 1.2em; }
+  .primary { background: var(--primary); color: #fff; border: 0; border-radius: 10px; padding: 14px 16px; font-weight: 600; width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .hint { color: var(--muted); font-size: 0.875rem; margin: 0 0 14px; }
+
+  /* app header */
+  .top { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+  .find { padding-top: 10px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { white-space: nowrap; border-radius: 999px; padding: 8px 14px; border: 1px solid var(--line); background: var(--card); font-size: 0.9rem; flex: none; }
+  .chip.on { background: var(--orange); border-color: var(--orange); color: #1b1000; font-weight: 600; }
+
+  /* list */
+  #list { padding-block: 4px 40px; display: grid; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .card.sel { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange); }
+  .row { display: flex; gap: 12px; }
+  .thumb { width: 64px; height: 64px; flex: none; border-radius: 10px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; color: #98a2b3; }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .thumb svg { width: 28px; height: 28px; }
+  .body { flex: 1; min-width: 0; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .nr { color: var(--muted); font-size: 0.875rem; letter-spacing: 0.03em; }
+  .setl { color: var(--muted); font-size: 0.8125rem; margin-top: 2px; overflow-wrap: anywhere; }
+  .step { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .step button { width: 42px; height: 42px; border-radius: 50%; border: 0; font-size: 1.4rem; line-height: 1; background: var(--btn); color: var(--muted); }
+  .step button[data-act="inc"] { background: var(--orange-soft); color: var(--orange-ink); }
+  .step input { width: 64px; text-align: center; padding: 10px 4px; font-variant-numeric: tabular-nums; }
+  .note { display: flex; align-items: center; gap: 8px; margin-top: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; color: var(--orange-ink); }
+  .note svg { width: 16px; height: 16px; flex: none; }
+  .note input { border: 0; background: transparent; padding: 10px 0; }
+  .info { color: var(--muted); padding: 24px 0; text-align: center; }
+  .info button { margin-left: 8px; }
+
+  /* cart sheet */
+  .sheet { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: flex; flex-direction: column; }
+  .sh-head { background: var(--card); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+  .sh-head .in { display: flex; align-items: center; gap: 4px; min-height: 56px; }
+  .sh-head h2 { flex: 1; font-size: 1.15rem; margin: 0; }
+  .pill { background: var(--orange-soft); color: var(--orange-ink); border-radius: 999px; padding: 4px 10px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+  .sh-body { flex: 1; overflow: auto; padding-block: 12px; }
+  .line { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .line .step { margin-top: 6px; }
+  .line .step button { width: 34px; height: 34px; font-size: 1.2rem; }
+  .line .step span { min-width: 2ch; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sh-foot { border-top: 1px solid var(--line); background: var(--card); padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .sh-foot textarea { min-height: 72px; }
+  .fb { background: var(--card); border: 1px solid var(--orange); border-radius: 14px; padding: 14px; margin-top: 12px; }
+  .fb p { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); }
+  .fb textarea { min-height: 180px; font-family: ui-monospace, Menlo, monospace; font-size: 0.8125rem; }
+  .sec { background: var(--btn); border: 0; border-radius: 10px; padding: 12px 14px; width: 100%; margin-top: 8px; font-weight: 600; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Order drilling material</h1>
-    <p class="lead">Choose your articles, set the quantities and fill in your details. You get a complete order text to send to the warehouse.</p>
-  </header>
 
-  <div class="layout">
-    <main>
-      <label for="search" hidden>Search articles</label>
-      <input id="search" type="search" placeholder="Search by name or article number" autocomplete="off">
-      <div class="chips" id="chips" role="group" aria-label="Category"></div>
-      <p class="loading" id="loading" role="status">Loading articles...</p>
-      <div class="grid" id="grid"></div>
-      <p class="nores" id="nores" hidden>No articles match your search.</p>
-    </main>
-
-    <aside class="order">
-      <section class="panel" aria-labelledby="sum-h">
-        <h2 id="sum-h">Your order</h2>
-        <p class="empty" id="empty">No articles yet. Set a quantity on an article to add it.</p>
-        <ul class="lines" id="lines"></ul>
-        <div class="total" id="total" hidden></div>
-      </section>
-
-      <section class="panel" aria-labelledby="who-h">
-        <h2 id="who-h">Your details</h2>
-        <div class="field"><label for="f-name">Name</label><input id="f-name" autocomplete="name"><span class="err" id="e-name"></span></div>
-        <div class="field"><label for="f-company">Company</label><input id="f-company" autocomplete="organization"></div>
-        <div class="field"><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email"><span class="err" id="e-email"></span></div>
-        <div class="field"><label for="f-country">Country</label><input id="f-country" autocomplete="country-name"></div>
-        <div class="field"><label for="f-note">Remarks</label><textarea id="f-note" rows="3"></textarea></div>
-        <button class="btn" id="make" type="button">Create order</button>
-        <div class="status" id="status" role="status"></div>
-      </section>
-
-      <section class="panel result" id="result" hidden aria-labelledby="res-h">
-        <h2 id="res-h">Order ready to send</h2>
-        <textarea id="out" readonly aria-label="Order text"></textarea>
-        <button class="btn" id="copy" type="button">Copy order text</button>
-        <a class="btn secondary" id="mail" href="#">Open in mail app</a>
-        <p>Paste the text in an email to the warehouse. The order is only sent when you send that email yourself.</p>
-      </section>
-    </aside>
+<!-- 1. First setup (once) -->
+<section id="setup" hidden>
+  <div class="bar"><div class="col in">
+    <div class="ttl"><b data-i18n="setupTitle">Eerste Setup</b></div>
+    <button class="ib js-theme" type="button" aria-label="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button class="ib js-menu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  </div></div>
+  <div class="col form">
+    <p class="hint" data-i18n="setupHint"></p>
+    <div class="box">
+      <label class="fld"><span data-i18n="fName">Naam</span><input id="s-name" autocomplete="name"><span class="err" id="e-sname"></span></label>
+      <label class="fld"><span data-i18n="fCode">Code</span><input id="s-code" autocapitalize="characters" autocomplete="off"><span class="err" id="e-scode"></span></label>
+      <label class="fld"><span data-i18n="fPhone">Telefoonnummer</span><input id="s-phone" type="tel" autocomplete="tel"></label>
+      <label class="fld"><span data-i18n="fEmail">E-mail</span><input id="s-email" type="email" autocomplete="email"><span class="err" id="e-semail"></span></label>
+      <button class="primary" id="s-save" type="button" data-i18n="saveStart">Opslaan &amp; Starten</button>
+    </div>
   </div>
+</section>
+
+<!-- 2. New order: who is it for -->
+<section id="start" hidden>
+  <div class="bar"><div class="col in">
+    <div class="ttl"><b data-i18n="newOrder">Nieuwe bestelling</b></div>
+    <button class="ib js-theme" type="button" aria-label="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button class="ib js-menu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  </div></div>
+  <div class="col form">
+    <!-- Put your own logo.png next to this file to show it here. -->
+    <img class="logo" id="logo" src="logo.png" alt="">
+    <div class="box">
+      <label class="fld"><span data-i18n="hName">Naam hulpkracht</span><input id="h-name" list="dl-names" autocomplete="off"><span class="err" id="e-hname"></span></label>
+      <label class="fld"><span data-i18n="hCode">Code hulpkracht</span><input id="h-code" list="dl-codes" autocapitalize="characters" autocomplete="off"><span class="err" id="e-hcode"></span></label>
+      <datalist id="dl-names"></datalist><datalist id="dl-codes"></datalist>
+      <button class="primary" id="h-go" type="button" data-i18n="startOrder">Start bestelling</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Order -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="bar"><div class="col in">
+      <button class="ib" id="b-back" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <div class="ttl"><b data-i18n="order">Bestelling</b><small id="t-user"></small></div>
+      <button class="ib" id="b-cart" type="button" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/></svg><span class="badge" id="badge" hidden>0</span></button>
+      <button class="ib js-theme" type="button" aria-label="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button class="ib" id="b-sync" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></button>
+      <button class="ib js-menu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+    </div></div>
+    <div class="col">
+      <div class="find"><input id="q" type="search" autocomplete="off" data-i18n-ph="search" placeholder="Zoek product..."></div>
+      <div class="chips" id="chips" role="group"></div>
+    </div>
+  </header>
+  <main class="col" id="main">
+    <div class="info" id="info" role="status"></div>
+    <div id="list"></div>
+  </main>
 </div>
 
+<div class="menu" id="menu" hidden>
+  <button type="button" id="m-settings"></button>
+  <button type="button" id="m-lang"></button>
+  <button type="button" id="m-clear"></button>
+</div>
+
+<!-- Cart -->
+<section class="sheet" id="cart" hidden aria-label="Cart">
+  <div class="sh-head"><div class="col in">
+    <button class="ib" id="c-back" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <h2 data-i18n="cartTitle">Winkelwagen</h2>
+    <button class="ib" id="c-clear" type="button" aria-label="Clear" style="color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
+    <span class="pill" id="c-pill"></span>
+  </div></div>
+  <div class="sh-body"><div class="col">
+    <div id="c-lines"></div>
+    <div class="fb" id="fb" hidden>
+      <p data-i18n="fbText"></p>
+      <textarea id="fb-text" readonly aria-label="Order text"></textarea>
+      <button class="sec" id="fb-copy" type="button" data-i18n="copy">Kopieer tekst</button>
+      <button class="sec" id="fb-done" type="button" data-i18n="done">Klaar, nieuwe bestelling</button>
+    </div>
+  </div></div>
+  <div class="sh-foot"><div class="col">
+    <textarea id="general" data-i18n-ph="general" placeholder="Algemene opmerkingen..."></textarea>
+    <button class="primary" id="send" type="button">&#10148; <span data-i18n="send">Bestelling versturen</span></button>
+    <div class="err" id="c-err" role="status" style="text-align:center"></div>
+  </div></div>
+</section>
+
 <script>
-  /* ---- Settings ---- */
-  // Warehouse address that receives the order email.
-  var ORDER_EMAIL = "";
-  // Same gist as the artikelen generator.
+  /* ---- Instellingen ---- */
+  var ORDER_EMAIL = "Magazijn-Agro@ftbnl.eurofins.com";   // mailadres van het magazijn dat de bestelling ontvangt
   var GIST_API = "https://api.github.com/gists/ca6b0719eca86fc342b50f18cf8448f1";
-  // Only these categories are shown. Use null to show every category.
-  var SHOW_CATS = ["Boren Gedore", "Boren Pennetjes systeem", "Grondboren"];
-  // Optional English category names. Missing names are shown as in the list.
-  var CAT_LABELS = {};
-  // If an article has a field "NaamEN" it is shown instead of "Naam".
+  var SHOW_CATS = null;   // null = alle categorieen. Of een lijst, bijv. ["Boren Gedore", "Grondboren"]
+  var CAT_LABELS = {};    // optionele Engelse categorienamen, bijv. {"Grondboren": "Soil augers"}
+  // Een artikel met het veld "NaamEN" wordt met die naam getoond.
 
-  var ARTICLES = [];
-  var BY_NR = {};
-  var qty = {};
-  var cat = "all";
+  var T = {
+    nl: {
+      setupTitle: "Eerste Setup", setupHint: "Eenmalig. Deze gegevens worden op dit toestel onthouden en komen in elke bestelmail.",
+      fName: "Naam", fCode: "Code", fPhone: "Telefoonnummer", fEmail: "E-mail", saveStart: "Opslaan & Starten",
+      newOrder: "Nieuwe bestelling", hName: "Naam hulpkracht", hCode: "Code hulpkracht", startOrder: "Start bestelling",
+      order: "Bestelling", search: "Zoek product...", all: "Alles", addNote: "Opmerking toevoegen...", note: "Opmerking...",
+      cartTitle: "Winkelwagen", general: "Algemene opmerkingen...", send: "Bestelling versturen", art: "art", pcs: "st",
+      emptyCart: "De winkelwagen is leeg.", loading: "Artikelen laden...", loadErr: "De artikellijst kon niet geladen worden",
+      retry: "Opnieuw", nores: "Geen artikelen gevonden.", clearQ: "Alles uit de winkelwagen halen?",
+      errName: "Vul een naam in.", errCode: "Vul een code in.", errEmail: "Vul een geldig e-mailadres in.", errEmpty: "Voeg eerst artikelen toe.",
+      fbText: "Is je mail-app geopend? Zo niet, kopieer deze tekst en stuur hem per e-mail.",
+      copy: "Kopieer tekst", copied: "Gekopieerd.", done: "Klaar, nieuwe bestelling", set: "Set",
+      mSettings: "Instellingen wijzigen", langBtn: "Language: English", mClear: "Opgeslagen hulpkrachten wissen",
+      clearHQ: "Alle opgeslagen hulpkrachten wissen?",
+      mSubject: "Bestelling", mHead: "BESTELLING", mDate: "Datum", mName: "Naam", mCode: "Code", mPhone: "Telefoon",
+      mEmail: "E-mail", mCols: "Aantal | Nr. | Artikel", mNote: "Opmerking", mGeneral: "Algemene opmerkingen", mRep: "Rayonmedewerker"
+    },
+    en: {
+      setupTitle: "First setup", setupHint: "Only once. These details are remembered on this device and added to every order email.",
+      fName: "Name", fCode: "Code", fPhone: "Phone number", fEmail: "Email", saveStart: "Save & start",
+      newOrder: "New order", hName: "Helper name", hCode: "Helper code", startOrder: "Start order",
+      order: "Order", search: "Search product...", all: "All", addNote: "Add remark...", note: "Remark...",
+      cartTitle: "Cart", general: "General remarks...", send: "Send order", art: "art", pcs: "pcs",
+      emptyCart: "Your cart is empty.", loading: "Loading articles...", loadErr: "The article list could not be loaded",
+      retry: "Try again", nores: "No articles found.", clearQ: "Remove everything from the cart?",
+      errName: "Enter a name.", errCode: "Enter a code.", errEmail: "Enter a valid email address.", errEmpty: "Add articles first.",
+      fbText: "Did your mail app open? If not, copy this text and send it by email.",
+      copy: "Copy text", copied: "Copied.", done: "Done, new order", set: "Set",
+      mSettings: "Change settings", langBtn: "Taal: Nederlands", mClear: "Clear saved helpers",
+      clearHQ: "Clear all saved helpers?",
+      mSubject: "Order", mHead: "ORDER", mDate: "Date", mName: "Name", mCode: "Code", mPhone: "Phone",
+      mEmail: "Email", mCols: "Qty | No. | Article", mNote: "Remark", mGeneral: "General remarks", mRep: "Ordered by"
+    }
+  };
+
   var $ = function (id) { return document.getElementById(id); };
+  var S = {
+    lang: /^nl/i.test(navigator.language || "") ? "nl" : "en",
+    me: null,        // {name, code, phone, email}: jouw eigen gegevens, eenmalig
+    helper: null,    // {name, code}: voor wie de bestelling is
+    helpers: [],     // eerder gebruikte hulpkrachten, voor autocomplete
+    qty: {}, notes: {}, general: "", cat: "all"
+  };
+  var ARTICLES = [], BY_NR = {}, loaded = false;
 
-  var PLACEHOLDER = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 6h12v10H26z"/><path d="M28 16v6h8v-6"/><path d="M28 22l8 6-8 6 8 6-8 6 8 6"/></svg>';
-
-  function esc(s) {
-    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
-  }
+  function t(k) { return (T[S.lang] && T[S.lang][k]) || T.en[k] || k; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function label(a) { return a.NaamEN || a.Naam; }
   function isSet(a) { return Array.isArray(a.Set) && a.Set.length > 0; }
   function catLabel(c) { return CAT_LABELS[c] || c; }
 
-  function load() {
-    $("loading").hidden = false;
-    $("loading").textContent = "Loading articles...";
+  function save() {
+    try {
+      localStorage.setItem("wbState", JSON.stringify({
+        lang: S.lang, me: S.me, helper: S.helper, helpers: S.helpers, qty: S.qty, notes: S.notes, general: S.general
+      }));
+    } catch (e) {}
+  }
+  function restore() {
+    try {
+      var s = JSON.parse(localStorage.getItem("wbState"));
+      if (!s) return;
+      if (s.lang) S.lang = s.lang;
+      if (s.me) S.me = s.me;
+      if (s.helper) S.helper = s.helper;
+      if (Array.isArray(s.helpers)) S.helpers = s.helpers;
+      if (s.qty) S.qty = s.qty;
+      if (s.notes) S.notes = s.notes;
+      if (s.general) S.general = s.general;
+    } catch (e) {}
+  }
+
+  var ICON_IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+  /* ---- Taal ---- */
+  function applyLang() {
+    document.documentElement.lang = S.lang;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-ph]"), function (el) { el.placeholder = t(el.getAttribute("data-i18n-ph")); });
+    $("m-settings").textContent = t("mSettings");
+    $("m-lang").textContent = t("langBtn");
+    $("m-clear").textContent = t("mClear");
+    if (loaded) { renderChips(); renderList(); }
+    renderCart(); renderBadge();
+  }
+
+  /* ---- Schermen ---- */
+  function show(which) {
+    ["setup", "start", "app", "cart"].forEach(function (id) { $(id).hidden = id !== which; });
+    $("menu").hidden = true;
+    window.scrollTo(0, 0);
+  }
+  function showSetup() {
+    var m = S.me || {};
+    $("s-name").value = m.name || ""; $("s-code").value = m.code || "";
+    $("s-phone").value = m.phone || ""; $("s-email").value = m.email || "";
+    ["e-sname", "e-scode", "e-semail"].forEach(function (id) { $(id).textContent = ""; });
+    show("setup");
+  }
+  function renderHelpers() {
+    $("dl-names").innerHTML = S.helpers.map(function (h) { return '<option value="' + esc(h.name) + '">' + esc(h.code) + "</option>"; }).join("");
+    $("dl-codes").innerHTML = S.helpers.map(function (h) { return '<option value="' + esc(h.code) + '">' + esc(h.name) + "</option>"; }).join("");
+  }
+  function showStart() {
+    var h = S.helper || {};
+    $("h-name").value = h.name || ""; $("h-code").value = h.code || "";
+    $("e-hname").textContent = ""; $("e-hcode").textContent = "";
+    renderHelpers();
+    show("start");
+  }
+  function showApp() {
+    $("t-user").textContent = S.helper.name + " (" + S.helper.code + ")";
+    show("app");
+    if (!loaded) loadArticles(); else { renderChips(); renderList(); renderBadge(); }
+  }
+  function openCart() {
+    $("fb").hidden = true; $("c-err").textContent = ""; $("c-err").style.color = "";
+    renderCart(); renderBadge(); $("general").value = S.general; show("cart");
+  }
+
+  function saveSetup() {
+    var name = $("s-name").value.trim(), code = $("s-code").value.trim().toUpperCase(),
+        phone = $("s-phone").value.trim(), email = $("s-email").value.trim(), ok = true;
+    ["e-sname", "e-scode", "e-semail"].forEach(function (id) { $(id).textContent = ""; });
+    if (!name) { $("e-sname").textContent = t("errName"); ok = false; }
+    if (!code) { $("e-scode").textContent = t("errCode"); ok = false; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { $("e-semail").textContent = t("errEmail"); ok = false; }
+    if (!ok) return;
+    S.me = { name: name, code: code, phone: phone, email: email };
+    save();
+    if (S.helper) showApp(); else showStart();
+  }
+
+  function startOrder() {
+    var name = $("h-name").value.trim(), code = $("h-code").value.trim().toUpperCase(), ok = true;
+    $("e-hname").textContent = ""; $("e-hcode").textContent = "";
+    if (!name) { $("e-hname").textContent = t("errName"); ok = false; }
+    if (!code) { $("e-hcode").textContent = t("errCode"); ok = false; }
+    if (!ok) return;
+    if (S.helper && S.helper.code !== code) { S.qty = {}; S.notes = {}; S.general = ""; }
+    S.helper = { name: name, code: code };
+    var i = -1;
+    S.helpers.forEach(function (h, n) { if (h.code === code) i = n; });
+    if (i >= 0) S.helpers[i] = S.helper; else S.helpers.push(S.helper);
+    S.helpers.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    save(); showApp();
+  }
+
+  // Naam of code intypen vult de andere in als de hulpkracht al bekend is.
+  function autoFill(from) {
+    var v = $(from === "name" ? "h-name" : "h-code").value.trim().toLowerCase();
+    if (!v) return;
+    var hit = S.helpers.filter(function (h) { return (from === "name" ? h.name : h.code).toLowerCase() === v; })[0];
+    if (!hit) return;
+    $("h-name").value = hit.name; $("h-code").value = hit.code;
+  }
+
+  /* ---- Artikelen ---- */
+  function loadArticles() {
+    $("info").hidden = false;
+    $("info").textContent = t("loading");
     fetch(GIST_API, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("GitHub error " + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error("GitHub " + r.status); return r.json(); })
       .then(function (g) {
         var f = Object.values(g.files)[0];
         if (f.truncated) return fetch(f.raw_url).then(function (r) { return r.text(); });
@@ -176,8 +377,9 @@
       })
       .then(function (txt) {
         var all = JSON.parse(txt.replace(/^\uFEFF/, ""));
-        if (!Array.isArray(all)) throw new Error("Unexpected list format");
-        all.forEach(function (a) { if (a && a.Productnummer) BY_NR[a.Productnummer] = BY_NR[a.Productnummer] || a; });
+        if (!Array.isArray(all)) throw new Error("format");
+        BY_NR = {};
+        all.forEach(function (a) { if (a && a.Productnummer && !BY_NR[a.Productnummer]) BY_NR[a.Productnummer] = a; });
         var seen = {};
         ARTICLES = all.filter(function (a) {
           if (!a || !a.Productnummer || !a.Naam) return false;
@@ -186,11 +388,12 @@
           seen[a.Productnummer] = true;
           return true;
         });
-        $("loading").hidden = true;
-        renderChips(); renderGrid(); renderSummary();
+        loaded = true;
+        $("info").hidden = true;
+        renderChips(); renderList(); renderBadge(); renderCart();
       })
       .catch(function (e) {
-        $("loading").innerHTML = 'The article list could not be loaded (' + esc(e.message) + '). <button type="button" class="chip" id="retry">Try again</button>';
+        $("info").innerHTML = esc(t("loadErr")) + " (" + esc(e.message) + ') <button type="button" class="chip" id="retry">' + esc(t("retry")) + "</button>";
       });
   }
 
@@ -202,16 +405,17 @@
 
   function renderChips() {
     var cats = categories();
-    if (cats.length < 2) { $("chips").innerHTML = ""; return; }
-    var all = [["all", "All"]].concat(cats.map(function (c) { return [c, catLabel(c)]; }));
-    $("chips").innerHTML = all.map(function (c) {
-      return '<button type="button" class="chip" data-cat="' + esc(c[0]) + '" aria-pressed="' + (cat === c[0]) + '">' + esc(c[1]) + "</button>";
-    }).join("");
+    var html = '<button type="button" class="chip' + (S.cat === "all" ? " on" : "") + '" data-cat="all">' + esc(t("all")) + " (" + ARTICLES.length + ")</button>";
+    cats.forEach(function (c) {
+      var n = ARTICLES.filter(function (a) { return a.Cat === c; }).length;
+      html += '<button type="button" class="chip' + (S.cat === c ? " on" : "") + '" data-cat="' + esc(c) + '">' + esc(catLabel(c)) + " (" + n + ")</button>";
+    });
+    $("chips").innerHTML = cats.length > 1 ? html : "";
   }
 
   function matches(a) {
-    var q = $("search").value.trim().toLowerCase();
-    if (cat !== "all" && a.Cat !== cat) return false;
+    var q = $("q").value.trim().toLowerCase();
+    if (S.cat !== "all" && a.Cat !== S.cat) return false;
     if (!q) return true;
     return (label(a) + " " + a.Naam + " " + a.Productnummer).toLowerCase().indexOf(q) !== -1;
   }
@@ -219,131 +423,195 @@
   function setLine(a) {
     return a.Set.map(function (p) {
       var x = BY_NR[p.Productnummer];
-      return p.Aantal + " x " + (x ? label(x) : p.Productnummer);
+      return p.Aantal + "x " + (x ? label(x) : p.Productnummer);
     }).join(", ");
   }
 
-  function renderGrid() {
-    var list = ARTICLES.filter(matches);
-    $("nores").hidden = list.length > 0 || !ARTICLES.length;
-    $("grid").innerHTML = list.map(function (a) {
-      var n = qty[a.Productnummer] || 0;
-      var photo = /^https:\/\//.test(a.Afbeelding || "")
-        ? '<img src="' + esc(a.Afbeelding) + '" alt="' + esc(label(a)) + '" loading="lazy">'
-        : PLACEHOLDER;
-      var nm = esc(label(a));
-      return '<article class="card' + (n ? " has-qty" : "") + '" data-nr="' + esc(a.Productnummer) + '">' +
-        '<div class="photo">' + photo + "</div>" +
-        '<div class="info">' +
-          '<span class="code">' + esc(a.Productnummer) + "</span>" +
-          '<span class="name">' + nm + "</span>" +
-          (isSet(a) ? '<span class="spec">Set: ' + esc(setLine(a)) + "</span>" : "") +
-          '<div class="stepper">' +
-            '<button type="button" data-act="dec" aria-label="Less ' + nm + '">&minus;</button>' +
-            '<input type="number" inputmode="numeric" min="0" max="999" value="' + n + '" aria-label="Quantity ' + nm + '">' +
-            '<button type="button" data-act="inc" aria-label="More ' + nm + '">+</button>' +
-          "</div></div></article>";
-    }).join("");
-    // Broken photo: show the placeholder instead.
-    Array.prototype.forEach.call($("grid").querySelectorAll(".photo img"), function (img) {
-      img.addEventListener("error", function () { img.parentNode.innerHTML = PLACEHOLDER; });
+  function thumb(a) {
+    return /^https:\/\//.test(a.Afbeelding || "") ? '<img src="' + esc(a.Afbeelding) + '" alt="" loading="lazy">' : ICON_IMG;
+  }
+
+  function cardHtml(a) {
+    var nr = a.Productnummer, n = S.qty[nr] || 0, nm = esc(label(a));
+    return '<article class="card' + (n ? " sel" : "") + '" data-nr="' + esc(nr) + '">' +
+      '<div class="row"><div class="thumb">' + thumb(a) + '</div><div class="body">' +
+      '<div class="name">' + nm + '</div><div class="nr">' + esc(nr) + "</div>" +
+      (isSet(a) ? '<div class="setl">' + esc(t("set")) + ": " + esc(setLine(a)) + "</div>" : "") +
+      '<div class="step"><button type="button" data-act="dec" aria-label="-">&minus;</button>' +
+      '<input type="number" inputmode="numeric" min="0" max="999" value="' + n + '" aria-label="' + nm + '">' +
+      '<button type="button" data-act="inc" aria-label="+">+</button></div></div></div>' +
+      (n ? '<label class="note">' + ICON_EDIT + '<input class="note-in" type="text" value="' + esc(S.notes[nr] || "") + '" placeholder="' + esc(t("addNote")) + '"></label>' : "") +
+      "</article>";
+  }
+
+  function bindThumbErrors(root) {
+    Array.prototype.forEach.call(root.querySelectorAll(".thumb img"), function (img) {
+      img.addEventListener("error", function () { img.parentNode.innerHTML = ICON_IMG; });
     });
+  }
+
+  function renderList() {
+    var list = ARTICLES.filter(matches);
+    $("list").innerHTML = list.map(cardHtml).join("");
+    bindThumbErrors($("list"));
+    if (loaded) { $("info").hidden = list.length > 0; if (!list.length) $("info").textContent = t("nores"); }
+  }
+
+  function refreshCard(nr) {
+    var el = null;
+    Array.prototype.forEach.call($("list").querySelectorAll(".card"), function (c) { if (c.getAttribute("data-nr") === nr) el = c; });
+    var a = BY_NR[nr];
+    if (!el || !a) return;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = cardHtml(a);
+    var fresh = tmp.firstChild;
+    el.replaceWith(fresh);
+    bindThumbErrors(fresh);
+  }
+
+  function ordered() { return ARTICLES.filter(function (a) { return S.qty[a.Productnummer]; }); }
+  function totals() {
+    var items = ordered();
+    return { arts: items.length, pcs: items.reduce(function (s, a) { return s + S.qty[a.Productnummer]; }, 0) };
+  }
+
+  function renderBadge() {
+    var tt = totals();
+    $("badge").hidden = tt.arts === 0;
+    $("badge").textContent = tt.arts;
+    $("c-pill").textContent = tt.arts + " " + t("art") + " \u2022 " + tt.pcs + " " + t("pcs");
+  }
+
+  function renderCart() {
+    var items = ordered();
+    if (!items.length) { $("c-lines").innerHTML = '<p class="info">' + esc(t("emptyCart")) + "</p>"; return; }
+    $("c-lines").innerHTML = items.map(function (a) {
+      var nr = a.Productnummer, nm = esc(label(a));
+      return '<div class="line" data-nr="' + esc(nr) + '"><div class="row"><div class="thumb">' + thumb(a) + '</div><div class="body">' +
+        '<div class="name">' + nm + '</div><div class="nr">' + esc(nr) + "</div>" +
+        '<div class="step"><button type="button" data-act="dec" aria-label="-">&minus;</button><span>' + S.qty[nr] + '</span><button type="button" data-act="inc" aria-label="+">+</button></div></div></div>' +
+        '<label class="note">' + ICON_EDIT + '<input class="note-in" type="text" value="' + esc(S.notes[nr] || "") + '" placeholder="' + esc(t("note")) + '"></label></div>';
+    }).join("");
+    bindThumbErrors($("c-lines"));
   }
 
   function setQty(nr, n) {
     n = Math.max(0, Math.min(999, parseInt(n, 10) || 0));
-    if (n) qty[nr] = n; else delete qty[nr];
-    var cards = $("grid").querySelectorAll(".card");
-    Array.prototype.forEach.call(cards, function (card) {
-      if (card.getAttribute("data-nr") !== nr) return;
-      card.classList.toggle("has-qty", n > 0);
-      var inp = card.querySelector("input");
-      if (document.activeElement !== inp) inp.value = n;
-    });
-    renderSummary();
+    if (n) S.qty[nr] = n; else { delete S.qty[nr]; delete S.notes[nr]; }
+    save(); renderBadge(); refreshCard(nr);
+    if (!$("cart").hidden) renderCart();
   }
 
-  function ordered() {
-    return ARTICLES.filter(function (a) { return qty[a.Productnummer]; });
-  }
-
-  function renderSummary() {
-    var items = ordered();
-    var pieces = items.reduce(function (s, a) { return s + qty[a.Productnummer]; }, 0);
-    $("empty").hidden = items.length > 0;
-    $("total").hidden = items.length === 0;
-    $("lines").innerHTML = items.map(function (a) {
-      return '<li><span class="q">' + qty[a.Productnummer] + " &times;</span><span>" + esc(label(a)) +
-        "<small>" + esc(a.Productnummer) + (isSet(a) ? " &middot; " + esc(setLine(a)) : "") + "</small></span></li>";
-    }).join("");
-    $("total").textContent = items.length + (items.length === 1 ? " article, " : " articles, ") + pieces + (pieces === 1 ? " piece" : " pieces");
-  }
-
+  /* ---- Mail ---- */
+  function two(n) { return (n < 10 ? "0" : "") + n; }
   function buildText() {
-    var L = ["ORDER DRILLING MATERIAL", ""];
-    L.push("Name: " + $("f-name").value.trim());
-    if ($("f-company").value.trim()) L.push("Company: " + $("f-company").value.trim());
-    L.push("Email: " + $("f-email").value.trim());
-    if ($("f-country").value.trim()) L.push("Country: " + $("f-country").value.trim());
-    L.push("", "Articles:");
+    var d = new Date(), h = S.helper, m = S.me, L = [];
+    var rule = "----------------------------------------";
+    L.push(t("mHead"));
+    L.push(t("mDate") + ": " + two(d.getDate()) + "-" + two(d.getMonth() + 1) + "-" + d.getFullYear());
+    L.push(rule, "");
+    L.push(t("mName") + " : " + h.name);
+    L.push(t("mCode") + " : " + h.code, "");
+    L.push(t("mCols"));
     ordered().forEach(function (a) {
-      L.push(qty[a.Productnummer] + " x " + label(a) + " (" + a.Productnummer + ")");
-      if (isSet(a)) L.push("   set contains: " + setLine(a));
+      var nr = a.Productnummer;
+      L.push(S.qty[nr] + "x | " + nr + " | " + label(a));
+      if (isSet(a)) a.Set.forEach(function (p) { var x = BY_NR[p.Productnummer]; L.push("      " + p.Aantal + "x " + (x ? label(x) : p.Productnummer)); });
+      if (S.notes[nr]) L.push("      " + t("mNote") + ": " + S.notes[nr]);
     });
-    if ($("f-note").value.trim()) L.push("", "Remarks: " + $("f-note").value.trim());
+    L.push("");
+    if (S.general.trim()) L.push(t("mGeneral") + ": " + S.general.trim(), "");
+    L.push(rule);
+    L.push(t("mRep"));
+    L.push(t("mName") + " : " + m.name);
+    L.push(t("mCode") + " : " + m.code);
+    if (m.phone) L.push(t("mPhone") + " : " + m.phone);
+    L.push(t("mEmail") + " : " + m.email);
     return L.join("\n");
   }
 
-  function makeOrder() {
-    var ok = true;
-    $("e-name").textContent = ""; $("e-email").textContent = ""; $("status").textContent = "";
-    if (!$("f-name").value.trim()) { $("e-name").textContent = "Enter your name."; ok = false; }
-    if (!/^\S+@\S+\.\S+$/.test($("f-email").value.trim())) { $("e-email").textContent = "Enter a valid email address."; ok = false; }
-    if (!ordered().length) { $("status").style.color = "var(--danger)"; $("status").textContent = "Add at least one article."; ok = false; }
-    if (!ok) return;
+  function send() {
+    $("c-err").textContent = "";
+    if (!ordered().length) { $("c-err").style.color = "var(--danger)"; $("c-err").textContent = t("errEmpty"); return; }
     var text = buildText();
-    $("out").value = text;
-    $("mail").setAttribute("href", "mailto:" + encodeURIComponent(ORDER_EMAIL) + "?subject=" + encodeURIComponent("Order drilling material") + "&body=" + encodeURIComponent(text));
-    $("result").hidden = false;
-    $("status").style.color = "var(--accent)";
-    $("status").textContent = "Order text created below.";
-    $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("fb-text").value = text;
+    $("fb").hidden = false;
+    $("fb").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    var subject = t("mSubject") + ": " + S.helper.name + " (" + S.helper.code + ")";
+    window.location.href = "mailto:" + ORDER_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
   }
 
-  function copyOrder() {
-    var ta = $("out");
-    function fallback() { ta.focus(); ta.select(); $("status").textContent = "Select the text and copy it."; }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ta.value).then(function () {
-        $("status").style.color = "var(--accent)";
-        $("status").textContent = "Copied. Paste it in an email to the warehouse.";
-      }, fallback);
-    } else { fallback(); }
-  }
-
+  /* ---- Events ---- */
   document.addEventListener("click", function (e) {
-    if (e.target.id === "retry") { load(); return; }
-    var chip = e.target.closest(".chip[data-cat]");
-    if (chip) { cat = chip.getAttribute("data-cat"); renderChips(); renderGrid(); return; }
-    var btn = e.target.closest(".stepper button");
-    if (btn) {
-      var nr = btn.closest(".card").getAttribute("data-nr");
-      var cur = qty[nr] || 0;
-      setQty(nr, btn.getAttribute("data-act") === "inc" ? cur + 1 : cur - 1);
+    var tg = e.target;
+    if (tg.closest("#retry")) { loadArticles(); return; }
+    if (!tg.closest("#menu") && !tg.closest(".js-menu")) $("menu").hidden = true;
+    var chip = tg.closest(".chip[data-cat]");
+    if (chip) { S.cat = chip.getAttribute("data-cat"); renderChips(); renderList(); return; }
+    var b = tg.closest(".step button");
+    if (b) {
+      var nr = b.closest("[data-nr]").getAttribute("data-nr"), cur = S.qty[nr] || 0;
+      setQty(nr, b.getAttribute("data-act") === "inc" ? cur + 1 : cur - 1);
     }
   });
-  document.addEventListener("input", function (e) {
-    if (e.target.matches(".stepper input")) setQty(e.target.closest(".card").getAttribute("data-nr"), e.target.value);
-  });
   document.addEventListener("change", function (e) {
-    if (e.target.matches(".stepper input")) e.target.value = qty[e.target.closest(".card").getAttribute("data-nr")] || 0;
+    if (e.target.matches(".card .step input")) setQty(e.target.closest("[data-nr]").getAttribute("data-nr"), e.target.value);
   });
-  $("search").addEventListener("input", renderGrid);
-  $("make").addEventListener("click", makeOrder);
-  $("copy").addEventListener("click", copyOrder);
+  document.addEventListener("input", function (e) {
+    if (e.target.matches(".note-in")) {
+      S.notes[e.target.closest("[data-nr]").getAttribute("data-nr")] = e.target.value; save();
+    }
+  });
+  $("h-name").addEventListener("input", function () { autoFill("name"); });
+  $("h-code").addEventListener("input", function () { autoFill("code"); });
+  $("q").addEventListener("input", renderList);
+  $("general").addEventListener("input", function () { S.general = $("general").value; save(); });
+  $("s-save").addEventListener("click", saveSetup);
+  $("h-go").addEventListener("click", startOrder);
+  $("b-back").addEventListener("click", showStart);
+  $("b-cart").addEventListener("click", openCart);
+  $("c-back").addEventListener("click", function () { show("app"); });
+  $("c-clear").addEventListener("click", function () {
+    if (!ordered().length) return;
+    if (confirm(t("clearQ"))) { S.qty = {}; S.notes = {}; save(); renderBadge(); renderList(); renderCart(); }
+  });
+  $("send").addEventListener("click", send);
+  $("fb-copy").addEventListener("click", function () {
+    var ta = $("fb-text");
+    function fallback() { ta.focus(); ta.select(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { $("c-err").style.color = ""; $("c-err").textContent = t("copied"); }, fallback);
+    } else { fallback(); }
+  });
+  $("fb-done").addEventListener("click", function () {
+    S.qty = {}; S.notes = {}; S.general = ""; S.helper = null; save();
+    renderBadge(); renderList(); renderCart(); showStart();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".js-theme"), function (b) {
+    b.addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", cur);
+      try { localStorage.setItem("wbTheme", cur); } catch (e) {}
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".js-menu"), function (b) {
+    b.addEventListener("click", function () { $("menu").hidden = !$("menu").hidden; });
+  });
+  $("b-sync").addEventListener("click", function () { loaded = false; loadArticles(); });
+  $("m-settings").addEventListener("click", showSetup);
+  $("m-lang").addEventListener("click", function () { S.lang = S.lang === "nl" ? "en" : "nl"; $("menu").hidden = true; save(); applyLang(); });
+  $("m-clear").addEventListener("click", function () {
+    $("menu").hidden = true;
+    if (confirm(t("clearHQ"))) { S.helpers = []; save(); renderHelpers(); }
+  });
+  $("logo").addEventListener("error", function () { $("logo").hidden = true; });
 
-  renderSummary();
-  load();
+  /* ---- Start ---- */
+  restore();
+  applyLang();
+  if (!S.me) showSetup();
+  else if (S.helper) showApp();
+  else showStart();
 </script>
 </body>
 </html>

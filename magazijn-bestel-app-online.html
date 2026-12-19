@@ -501,11 +501,12 @@
         var seen = {}, seenNr = {};
         BY_KEY = {};
         ARTICLES = all.filter(function (a) {
-          if (!a || !a.Productnummer || !a.Naam) return false;
+          if (!a || !a.Naam) return false;
+          if (!a.Productnummer) a.Productnummer = "";   // artikel zonder nummer blijft bestelbaar
           if (SHOW_CATS && SHOW_CATS.indexOf(a.Cat) === -1) return false;
-          var k = seenNr[a.Productnummer] ? a.Productnummer + "|" + a.Naam : a.Productnummer;
+          var k = !a.Productnummer ? "~" + a.Naam : seenNr[a.Productnummer] ? a.Productnummer + "|" + a.Naam : a.Productnummer;
           if (seen[k]) return false;
-          seen[k] = true; seenNr[a.Productnummer] = true;
+          seen[k] = true; if (a.Productnummer) seenNr[a.Productnummer] = true;
           a._k = k; BY_KEY[k] = a;
           return true;
         });
@@ -1024,7 +1025,7 @@
   function showLb() {
     var a = LB.list[LB.i], many = LB.list.length > 1;
     $("lb-img").src = a.Afbeelding; $("lb-img").alt = label(a);
-    $("lb-cap").textContent = label(a) + " \u00b7 " + a.Productnummer + (many ? "   (" + (LB.i + 1) + "/" + LB.list.length + ")" : "");
+    $("lb-cap").textContent = label(a) + (a.Productnummer ? " \u00b7 " + a.Productnummer : "") + (many ? "   (" + (LB.i + 1) + "/" + LB.list.length + ")" : "");
     $("lb-prev").hidden = $("lb-next").hidden = !many;
   }
   function stepLb(d) { if (LB.list.length < 2) return; LB.i = (LB.i + d + LB.list.length) % LB.list.length; showLb(); }

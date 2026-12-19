@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Magazijn bestel app</title>
 <meta name="theme-color" content="#0d3b8c">
+<link rel="manifest" href="bestel-manifest.webmanifest">
+<link rel="icon" type="image/png" href="bestel-icon-192.png">
+<link rel="apple-touch-icon" href="bestel-icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bestel app">
 <script>
   try {
     var th = localStorage.getItem("wbTheme");
@@ -104,6 +110,25 @@
   .fb p { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); }
   .fb textarea { min-height: 180px; font-family: ui-monospace, Menlo, monospace; font-size: 0.8125rem; }
   .sec { background: var(--btn); border: 0; border-radius: 10px; padding: 12px 14px; width: 100%; margin-top: 8px; font-weight: 600; }
+  .thumb img { cursor: zoom-in; }
+  .notice { background: var(--orange-soft); color: var(--text); border: 1px solid var(--orange); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.9rem; }
+  .notice button { margin-top: 8px; background: transparent; border: 1px solid var(--orange); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+  .sug { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .sug-row { display: flex; align-items: stretch; }
+  .sug-row + .sug-row { border-top: 1px solid var(--line); }
+  .sug-pick { flex: 1; min-width: 0; text-align: left; background: transparent; border: 0; padding: 12px 14px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .sug-pick span { font-weight: 600; overflow-wrap: anywhere; }
+  .sug-pick em { font-style: normal; font-weight: 400; color: var(--muted); }
+  .sug-pick small { color: var(--muted); font-size: 0.8125rem; letter-spacing: 0.04em; flex: none; }
+  .sug-del { background: transparent; border: 0; border-left: 1px solid var(--line); width: 48px; font-size: 1.3rem; color: var(--muted); }
+  .lb { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: pan-x pan-y pinch-zoom; }
+  .lb img { max-width: 100%; max-height: calc(100% - 120px); object-fit: contain; background: #fff; }
+  .lb-cap { color: #fff; padding: 12px 56px calc(12px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 0.9rem; position: absolute; left: 0; right: 0; bottom: 0; }
+  .lb-x, .lb-nav { position: absolute; background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 50%; width: 48px; height: 48px; font-size: 1.6rem; line-height: 1; display: grid; place-items: center; }
+  .lb-x { top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); }
+  .lb-nav { top: 50%; transform: translateY(-50%); }
+  .lb-prev { left: max(8px, env(safe-area-inset-left, 0px)); }
+  .lb-next { right: max(8px, env(safe-area-inset-right, 0px)); }
 </style>
 </head>
 <body>
@@ -136,12 +161,15 @@
   </div></div>
   <div class="col form">
     <img class="logo" id="logo" alt="Eurofins">
+    <div class="notice" id="notice" hidden><span data-i18n="noticeSent"></span><br><button type="button" id="n-restore" data-i18n="restoreBtn">Terugzetten</button></div>
     <div class="box">
-      <label class="fld"><span data-i18n="hName">Naam hulpkracht</span><input id="h-name" list="dl-names" autocomplete="off"><span class="err" id="e-hname"></span></label>
-      <label class="fld"><span data-i18n="hCode">Code hulpkracht</span><input id="h-code" list="dl-codes" autocapitalize="characters" autocomplete="off"><span class="err" id="e-hcode"></span></label>
-      <datalist id="dl-names"></datalist><datalist id="dl-codes"></datalist>
+      <label class="fld"><span data-i18n="hName">Naam hulpkracht</span><input id="h-name" name="hulp_naam_x" autocomplete="off" autocorrect="off" spellcheck="false"><span class="err" id="e-hname"></span></label>
+      <div class="sug" id="sug" hidden></div>
+      <label class="fld"><span data-i18n="hCode">Code hulpkracht</span><input id="h-code" name="hulp_code_x" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><span class="err" id="e-hcode"></span></label>
       <button class="primary" id="h-go" type="button" data-i18n="startOrder">Start bestelling</button>
     </div>
+    <button class="sec" id="install" type="button" hidden data-i18n="install">App installeren</button>
+    <p class="hint" id="install-hint" hidden data-i18n="installIos"></p>
   </div>
 </section>
 
@@ -170,6 +198,8 @@
 <div class="menu" id="menu" hidden>
   <button type="button" id="m-settings"></button>
   <button type="button" id="m-lang"></button>
+  <button type="button" id="m-restore" hidden></button>
+  <button type="button" id="m-install" hidden></button>
   <button type="button" id="m-clear"></button>
 </div>
 
@@ -201,6 +231,14 @@
   </div></div>
 </section>
 
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Foto">
+  <button class="lb-x" id="lb-x" type="button" aria-label="Sluiten">&times;</button>
+  <button class="lb-nav lb-prev" id="lb-prev" type="button" aria-label="Vorige">&#8249;</button>
+  <img id="lb-img" alt="">
+  <button class="lb-nav lb-next" id="lb-next" type="button" aria-label="Volgende">&#8250;</button>
+  <div class="lb-cap" id="lb-cap"></div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
   /* ---- Instellingen ---- */
@@ -213,7 +251,8 @@
 
   var T = {
     nl: {
-      setupTitle: "Eerste Setup", setupHint: "Eenmalig. Deze gegevens worden op dit toestel onthouden en komen in elke bestelmail.",
+      setupTitle: "Eerste Setup", setupHint: "Eenmalig. Jij bent rayonhoofd en bestelt voor jezelf en je hulpen. Deze gegevens worden op dit toestel onthouden en komen in elke bestelmail.",
+      sugSelf: "(ik)", sugDel: "Uit de lijst halen", install: "App installeren", installIos: "Tik op Delen en kies 'Zet op beginscherm'.", mRestore: "Laatste bestelling terugzetten", noticeSent: "Bestelling doorgegeven aan je mail-app. Controleer of de mail echt is verstuurd.", restoreBtn: "Terugzetten", close: "Sluiten",
       fName: "Naam", fCode: "Code", fPhone: "Telefoonnummer", fEmail: "E-mail", saveStart: "Opslaan & Starten",
       newOrder: "Nieuwe bestelling", hName: "Naam hulpkracht", hCode: "Code hulpkracht", startOrder: "Start bestelling",
       order: "Bestelling", search: "Zoek product...", all: "Alles", addNote: "Opmerking toevoegen...", note: "Opmerking...",
@@ -231,7 +270,8 @@
       mEmail: "E-mail", mCols: "Aantal | Nr. | Artikel", mNote: "Opmerking", mGeneral: "Algemene opmerkingen", mRep: "Rayonmedewerker"
     },
     en: {
-      setupTitle: "First setup", setupHint: "Only once. These details are remembered on this device and added to every order email.",
+      setupTitle: "First setup", setupHint: "Only once. You are the area head and order for yourself and your helpers. These details are remembered on this device and added to every order email.",
+      sugSelf: "(me)", sugDel: "Remove from list", install: "Install app", installIos: "Tap Share, then choose 'Add to Home Screen'.", mRestore: "Restore last order", noticeSent: "Order passed to your mail app. Check that the email was really sent.", restoreBtn: "Restore", close: "Close",
       fName: "Name", fCode: "Code", fPhone: "Phone number", fEmail: "Email", saveStart: "Save & start",
       newOrder: "New order", hName: "Helper name", hCode: "Helper code", startOrder: "Start order",
       order: "Order", search: "Search product...", all: "All", addNote: "Add remark...", note: "Remark...",
@@ -256,7 +296,8 @@
     me: null,        // {name, code, phone, email}: jouw eigen gegevens, eenmalig
     helper: null,    // {name, code}: voor wie de bestelling is
     helpers: [],     // eerder gebruikte hulpkrachten, voor autocomplete
-    qty: {}, notes: {}, general: "", cat: "all"
+    qty: {}, notes: {}, general: "", cat: "all",
+    last: null       // laatst verstuurde bestelling, om terug te zetten
   };
   var ARTICLES = [], BY_NR = {}, BY_KEY = {}, loaded = false;
 
@@ -269,7 +310,7 @@
   function save() {
     try {
       localStorage.setItem("wbState", JSON.stringify({
-        lang: S.lang, me: S.me, helper: S.helper, helpers: S.helpers, qty: S.qty, notes: S.notes, general: S.general
+        lang: S.lang, me: S.me, helper: S.helper, helpers: S.helpers, qty: S.qty, notes: S.notes, general: S.general, last: S.last
       }));
     } catch (e) {}
   }
@@ -284,6 +325,7 @@
       if (s.qty) S.qty = s.qty;
       if (s.notes) S.notes = s.notes;
       if (s.general) S.general = s.general;
+      if (s.last) S.last = s.last;
     } catch (e) {}
   }
 
@@ -298,6 +340,9 @@
     $("m-settings").textContent = t("mSettings");
     $("m-lang").textContent = t("langBtn");
     $("m-clear").textContent = t("mClear");
+    $("m-restore").textContent = t("mRestore");
+    $("m-install").textContent = t("install");
+    $("lb-x").setAttribute("aria-label", t("close"));
     if (loaded) { renderChips(); renderList(); }
     renderCart(); renderBadge();
   }
@@ -305,7 +350,8 @@
   /* ---- Schermen ---- */
   function show(which) {
     ["setup", "start", "app", "cart"].forEach(function (id) { $(id).hidden = id !== which; });
-    $("menu").hidden = true;
+    $("menu").hidden = true; $("sug").hidden = true;
+    $("m-restore").hidden = !S.last;
     window.scrollTo(0, 0);
   }
   function showSetup() {
@@ -315,16 +361,38 @@
     ["e-sname", "e-scode", "e-semail"].forEach(function (id) { $(id).textContent = ""; });
     show("setup");
   }
-  function renderHelpers() {
-    $("dl-names").innerHTML = S.helpers.map(function (h) { return '<option value="' + esc(h.name) + '">' + esc(h.code) + "</option>"; }).join("");
-    $("dl-codes").innerHTML = S.helpers.map(function (h) { return '<option value="' + esc(h.code) + '">' + esc(h.name) + "</option>"; }).join("");
+  var SUG = [], SUGF = "name";
+  function sugItems(q, field) {
+    var list = [];
+    if (S.me) list.push({ name: S.me.name, code: S.me.code, self: true });
+    S.helpers.forEach(function (x) { if (!(S.me && x.code === S.me.code)) list.push(x); });
+    q = (q || "").trim().toLowerCase();
+    if (!q) return list.slice(0, 8);
+    return list.filter(function (x) {
+      return (field === "code" ? x.code : x.name + " " + x.code).toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 8);
   }
-  function showStart() {
+  function renderSug(field) {
+    SUGF = field || SUGF;
+    var q = $(SUGF === "code" ? "h-code" : "h-name").value;
+    var n = $("h-name").value.trim().toLowerCase(), c = $("h-code").value.trim().toLowerCase();
+    SUG = sugItems(q, SUGF).filter(function (x) { return !(n && c && x.name.toLowerCase() === n && x.code.toLowerCase() === c); });
+    if (!SUG.length) { $("sug").hidden = true; return; }
+    $("sug").innerHTML = SUG.map(function (x, i) {
+      return '<div class="sug-row"><button type="button" class="sug-pick" data-i="' + i + '"><span>' + esc(x.name) +
+        (x.self ? " <em>" + esc(t("sugSelf")) + "</em>" : "") + "</span><small>" + esc(x.code) + "</small></button>" +
+        (x.self ? "" : '<button type="button" class="sug-del" data-i="' + i + '" aria-label="' + esc(t("sugDel")) + '">&times;</button>') + "</div>";
+    }).join("");
+    $("sug").hidden = false;
+  }
+  function renderHelpers() { $("sug").hidden = true; }
+  function showStart(notice) {
     var h = S.helper || {};
     $("h-name").value = h.name || ""; $("h-code").value = h.code || "";
     $("e-hname").textContent = ""; $("e-hcode").textContent = "";
-    renderHelpers();
+    $("notice").hidden = !(notice === "sent" && S.last);
     show("start");
+    updateInstallUi();
   }
   function showApp() {
     $("t-user").textContent = S.helper.name + " (" + S.helper.code + ")";
@@ -355,6 +423,7 @@
     if (!name) { $("e-hname").textContent = t("errName"); ok = false; }
     if (!code) { $("e-hcode").textContent = t("errCode"); ok = false; }
     if (!ok) return;
+    $("notice").hidden = true;
     if (S.helper && S.helper.code !== code) { S.qty = {}; S.notes = {}; S.general = ""; }
     S.helper = { name: name, code: code };
     var i = -1;
@@ -424,6 +493,8 @@
       html += '<button type="button" class="chip' + (S.cat === c ? " on" : "") + '" data-cat="' + esc(c) + '">' + esc(catLabel(c)) + " (" + n + ")</button>";
     });
     $("chips").innerHTML = cats.length > 1 ? html : "";
+    var on = $("chips").querySelector(".chip.on");
+    if (on) $("chips").scrollLeft = on.offsetLeft - ($("chips").clientWidth - on.offsetWidth) / 2;
   }
 
   function matches(a) {
@@ -655,9 +726,24 @@
 
   var PDF_FILE = null, LAST_SUBJECT = "", LAST_TEXT = "";
 
+  // Bestelling is weg: bewaar hem om terug te zetten en ga naar het naam-en-code scherm.
+  function finishOrder(fromShare) {
+    S.last = ordered().length ? { helper: S.helper, qty: S.qty, notes: S.notes, general: S.general } : null;
+    S.qty = {}; S.notes = {}; S.general = ""; S.helper = null;
+    save(); renderBadge(); renderList(); renderCart();
+    $("fb").hidden = true;
+    showStart(fromShare ? "sent" : "");
+  }
+  function restoreLast() {
+    if (!S.last) return;
+    S.helper = S.last.helper; S.qty = S.last.qty || {}; S.notes = S.last.notes || {}; S.general = S.last.general || "";
+    S.last = null; save(); $("notice").hidden = true;
+    showApp();
+  }
+
   function shareNow() {
     if (PDF_FILE && navigator.canShare && navigator.canShare({ files: [PDF_FILE] })) {
-      return navigator.share({ files: [PDF_FILE], title: LAST_SUBJECT, text: LAST_TEXT }).then(function () {}, function (e) {
+      return navigator.share({ files: [PDF_FILE], title: LAST_SUBJECT, text: LAST_TEXT }).then(function () { finishOrder(true); }, function (e) {
         if (e && e.name === "AbortError") return;
         $("c-err").style.color = "var(--danger)"; $("c-err").textContent = "Delen lukt niet: " + (e && e.message ? e.message : e);
       });
@@ -698,6 +784,21 @@
   document.addEventListener("click", function (e) {
     var tg = e.target;
     if (tg.closest("#retry")) { loadArticles(); return; }
+    if (!tg.closest("#sug") && tg.id !== "h-name" && tg.id !== "h-code") $("sug").hidden = true;
+    var pick = tg.closest(".sug-pick");
+    if (pick) {
+      var x = SUG[+pick.getAttribute("data-i")];
+      if (x) { $("h-name").value = x.name; $("h-code").value = x.code; $("e-hname").textContent = ""; $("e-hcode").textContent = ""; }
+      $("sug").hidden = true; return;
+    }
+    var del = tg.closest(".sug-del");
+    if (del) {
+      var y = SUG[+del.getAttribute("data-i")];
+      if (y && !y.self) { S.helpers = S.helpers.filter(function (z) { return z.code !== y.code; }); save(); renderSug(); }
+      return;
+    }
+    var zoom = tg.closest(".thumb img");
+    if (zoom) { var hostEl = zoom.closest("[data-nr]"); if (hostEl) openLb(hostEl.getAttribute("data-nr"), zoom.closest(".line") ? "cart" : "list"); return; }
     if (!tg.closest("#menu") && !tg.closest(".js-menu")) $("menu").hidden = true;
     var chip = tg.closest(".chip[data-cat]");
     if (chip) { S.cat = chip.getAttribute("data-cat"); renderChips(); renderList(); return; }
@@ -715,8 +816,10 @@
       S.notes[e.target.closest("[data-nr]").getAttribute("data-nr")] = e.target.value; save();
     }
   });
-  $("h-name").addEventListener("input", function () { autoFill("name"); });
-  $("h-code").addEventListener("input", function () { autoFill("code"); });
+  $("h-name").addEventListener("input", function () { autoFill("name"); renderSug("name"); });
+  $("h-code").addEventListener("input", function () { autoFill("code"); renderSug("code"); });
+  $("h-name").addEventListener("focus", function () { renderSug("name"); });
+  $("h-code").addEventListener("focus", function () { renderSug("code"); });
   $("q").addEventListener("input", renderList);
   $("general").addEventListener("input", function () { S.general = $("general").value; save(); });
   $("s-save").addEventListener("click", saveSetup);
@@ -742,10 +845,7 @@
       navigator.clipboard.writeText(ta.value).then(function () { $("c-err").style.color = ""; $("c-err").textContent = t("copied"); }, fallback);
     } else { fallback(); }
   });
-  $("fb-done").addEventListener("click", function () {
-    S.qty = {}; S.notes = {}; S.general = ""; S.helper = null; save();
-    renderBadge(); renderList(); renderCart(); showStart();
-  });
+  $("fb-done").addEventListener("click", function () { finishOrder(false); });
   Array.prototype.forEach.call(document.querySelectorAll(".js-theme"), function (b) {
     b.addEventListener("click", function () {
       var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -764,6 +864,81 @@
     if (confirm(t("clearHQ"))) { S.helpers = []; save(); renderHelpers(); }
   });
   $("logo").src = LOGO;
+  $("n-restore").addEventListener("click", restoreLast);
+  $("m-restore").addEventListener("click", restoreLast);
+
+  /* ---- Foto vergroten ---- */
+  var LB = { list: [], i: 0 };
+  function openLb(key, ctx) {
+    var src = ctx === "cart" ? ordered() : ARTICLES.filter(matches);
+    LB.list = src.filter(function (a) { return /^https:\/\//.test(a.Afbeelding || ""); });
+    LB.i = -1;
+    LB.list.forEach(function (a, n) { if (a._k === key) LB.i = n; });
+    if (LB.i < 0) return;
+    showLb(); $("lb").hidden = false; document.body.style.overflow = "hidden";
+  }
+  function showLb() {
+    var a = LB.list[LB.i], many = LB.list.length > 1;
+    $("lb-img").src = a.Afbeelding; $("lb-img").alt = label(a);
+    $("lb-cap").textContent = label(a) + " \u00b7 " + a.Productnummer + (many ? "   (" + (LB.i + 1) + "/" + LB.list.length + ")" : "");
+    $("lb-prev").hidden = $("lb-next").hidden = !many;
+  }
+  function stepLb(d) { if (LB.list.length < 2) return; LB.i = (LB.i + d + LB.list.length) % LB.list.length; showLb(); }
+  function closeLb() { $("lb").hidden = true; $("lb-img").removeAttribute("src"); document.body.style.overflow = ""; }
+  $("lb-x").addEventListener("click", closeLb);
+  $("lb-prev").addEventListener("click", function () { stepLb(-1); });
+  $("lb-next").addEventListener("click", function () { stepLb(1); });
+  $("lb").addEventListener("click", function (e) { if (e.target === $("lb")) closeLb(); });
+  document.addEventListener("keydown", function (e) {
+    if ($("lb").hidden) return;
+    if (e.key === "Escape") closeLb(); else if (e.key === "ArrowLeft") stepLb(-1); else if (e.key === "ArrowRight") stepLb(1);
+  });
+
+  /* ---- Swipen (links/rechts) ---- */
+  function swipe(el, onSwipe, skip) {
+    var s = null;
+    el.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1 || (skip && e.target.closest(skip))) { s = null; return; }
+      s = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+    }, { passive: true });
+    el.addEventListener("touchend", function (e) {
+      if (!s) return;
+      var c = e.changedTouches[0], dx = c.clientX - s.x, dy = c.clientY - s.y, dt = Date.now() - s.t;
+      s = null;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 45 && Math.abs(dx) > Math.abs(dy) * 2 && dt < 800) onSwipe(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+  function stepCat(d) {
+    var cats = ["all"].concat(categories()), i = cats.indexOf(S.cat), n = i + d;
+    if (n < 0 || n >= cats.length) return;
+    S.cat = cats[n]; renderChips(); renderList(); window.scrollTo(0, 0);
+  }
+  swipe($("main"), stepCat, "input,textarea,button");
+  swipe($("lb"), stepLb, "");
+
+  /* ---- Installeren als app ---- */
+  var deferredInstall = null;
+  var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+  function isStandalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function updateInstallUi() {
+    var can = !isStandalone() && !!(deferredInstall || isIos);
+    $("install").hidden = !can; $("m-install").hidden = !can;
+    if (!can) $("install-hint").hidden = true;
+  }
+  function doInstall() {
+    $("menu").hidden = true;
+    if (deferredInstall) {
+      deferredInstall.prompt();
+      deferredInstall.userChoice.then(function () { deferredInstall = null; updateInstallUi(); }, function () {});
+    } else if (isIos) {
+      if ($("start").hidden) showStart();
+      $("install-hint").hidden = false;
+    }
+  }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; updateInstallUi(); });
+  window.addEventListener("appinstalled", function () { deferredInstall = null; updateInstallUi(); });
+  $("install").addEventListener("click", doInstall);
+  $("m-install").addEventListener("click", doInstall);
 
   /* ---- Start ---- */
   restore();
@@ -771,6 +946,8 @@
   if (!S.me) showSetup();
   else if (S.helper) showApp();
   else showStart();
+  updateInstallUi();
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("bestel-sw.js").catch(function () {});
 </script>
 </body>
 </html>

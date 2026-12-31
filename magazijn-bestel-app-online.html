@@ -326,7 +326,7 @@
     nl: {
       offline: "Geen verbinding met de artikellijst. Je ziet de laatst opgehaalde lijst.", askSent: "Is de mail verstuurd?", askHint: "Kijk in je mail-app of je op Verzenden hebt gedrukt.", askYes: "Ja, verstuurd", askNo: "Nee, terug naar bestelling",
       setupTitle: "Eerste Setup", setupHint: "Eenmalig. Jij bent rayonhoofd en bestelt voor jezelf en je hulpen. Deze gegevens worden op dit toestel onthouden en komen in elke bestelmail.",
-      sugSelf: "(ik)", hist: "Geschiedenis", histEmpty: "Nog geen bestellingen.", histPdf: "PDF bekijken", histAgain: "Opnieuw bestellen (naar winkelwagen)", histDel: "Uit geschiedenis verwijderen", histDelQ: "Deze bestelling verwijderen uit de geschiedenis?", histReplaceQ: "Je winkelwagen wordt vervangen. Doorgaan?", histMissing: " artikel(en) niet meer beschikbaar en overgeslagen.", histMaking: "PDF maken...", histPdfErr: "PDF maken lukt niet.", histArts: "artikelen", histPcs: "stuks", histGen: "Opmerking", sugDel: "Uit de lijst halen", install: "App installeren", installIos: "Tik op Delen en kies 'Zet op beginscherm'.", mRestore: "Laatste bestelling terugzetten", noticeSent: "Bestelling doorgegeven aan je mail-app. Controleer of de mail echt is verstuurd.", restoreBtn: "Terugzetten", close: "Sluiten",
+      sugSelf: "(ik)", hist: "Geschiedenis", histEmpty: "Nog geen bestellingen.", histPdf: "PDF bekijken", histAgain: "Opnieuw bestellen (naar winkelwagen)", histDel: "Uit geschiedenis verwijderen", histDelQ: "Deze bestelling verwijderen uit de geschiedenis?", histReplaceQ: "Je winkelwagen wordt vervangen. Doorgaan?", histMissing: " artikel(en) niet meer beschikbaar en overgeslagen.", histMaking: "PDF maken...", histPdfErr: "PDF maken lukt niet.", histArt: "artikel", histArts: "artikelen", histPc: "stuk", histPcs: "stuks", histGen: "Opmerking", sugDel: "Uit de lijst halen", install: "App installeren", installIos: "Tik op Delen en kies 'Zet op beginscherm'.", mRestore: "Laatste bestelling terugzetten", noticeSent: "Bestelling doorgegeven aan je mail-app. Controleer of de mail echt is verstuurd.", restoreBtn: "Terugzetten", close: "Sluiten",
       fName: "Naam", fCode: "Code", fPhone: "Telefoonnummer", fEmail: "E-mail", saveStart: "Opslaan & Starten",
       newOrder: "Nieuwe bestelling", hName: "Naam hulpkracht", hCode: "Code hulpkracht", startOrder: "Start bestelling",
       order: "Bestelling", search: "Zoek product...", all: "Alles", addNote: "Opmerking toevoegen...", note: "Opmerking...",
@@ -346,7 +346,7 @@
     en: {
       offline: "The article list cannot be reached. You see the last downloaded list.", askSent: "Has the mail been sent?", askHint: "Check in your mail app that you pressed Send.", askYes: "Yes, sent", askNo: "No, back to order",
       setupTitle: "First setup", setupHint: "Only once. You are the area head and order for yourself and your helpers. These details are remembered on this device and added to every order email.",
-      sugSelf: "(me)", hist: "History", histEmpty: "No orders yet.", histPdf: "View PDF", histAgain: "Order again (to cart)", histDel: "Remove from history", histDelQ: "Remove this order from history?", histReplaceQ: "Your cart will be replaced. Continue?", histMissing: " article(s) no longer available and skipped.", histMaking: "Making PDF...", histPdfErr: "Could not make PDF.", histArts: "articles", histPcs: "pcs", histGen: "Remark", sugDel: "Remove from list", install: "Install app", installIos: "Tap Share, then choose 'Add to Home Screen'.", mRestore: "Restore last order", noticeSent: "Order passed to your mail app. Check that the email was really sent.", restoreBtn: "Restore", close: "Close",
+      sugSelf: "(me)", hist: "History", histEmpty: "No orders yet.", histPdf: "View PDF", histAgain: "Order again (to cart)", histDel: "Remove from history", histDelQ: "Remove this order from history?", histReplaceQ: "Your cart will be replaced. Continue?", histMissing: " article(s) no longer available and skipped.", histMaking: "Making PDF...", histPdfErr: "Could not make PDF.", histArt: "article", histArts: "articles", histPc: "pc", histPcs: "pcs", histGen: "Remark", sugDel: "Remove from list", install: "Install app", installIos: "Tap Share, then choose 'Add to Home Screen'.", mRestore: "Restore last order", noticeSent: "Order passed to your mail app. Check that the email was really sent.", restoreBtn: "Restore", close: "Close",
       fName: "Name", fCode: "Code", fPhone: "Phone number", fEmail: "Email", saveStart: "Save & start",
       newOrder: "New order", hName: "Helper name", hCode: "Helper code", startOrder: "Start order",
       order: "Order", search: "Search product...", all: "All", addNote: "Add remark...", note: "Remark...",
@@ -538,6 +538,11 @@
         if (!f) throw new Error("no file");
         if (f.truncated) return fetch(f.raw_url).then(function (r) { return r.text(); });
         return f.content;
+      })
+      .then(function (txt) {
+        var x = JSON.parse(txt.replace(/^\uFEFF/, ""));
+        if (!Array.isArray(x) || !x.length) throw new Error("format");
+        return txt;
       })
       .catch(function (e) {
         var c = null;
@@ -998,7 +1003,7 @@
     $("hi-detail").hidden = true; $("hi-list").hidden = false;
     $("hi-list").innerHTML = S.history.length ? S.history.map(function (h, i) {
       return '<button type="button" class="hrow" data-i="' + i + '"><b>' + esc(fmtDate(h.ts)) + "</b>" + esc(h.helper.name) + " (" + esc(h.helper.code) + ")<br><small>" +
-        h.lines.length + " " + esc(t("histArts")) + " \u00b7 " + h.pcs + " " + esc(t("histPcs")) + "</small></button>";
+        h.lines.length + " " + esc(t(h.lines.length === 1 ? "histArt" : "histArts")) + " \u00b7 " + h.pcs + " " + esc(t(h.pcs === 1 ? "histPc" : "histPcs")) + "</small></button>";
     }).join("") : '<div class="hempty">' + esc(t("histEmpty")) + "</div>";
     show("hist");
   }

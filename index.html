@@ -36,6 +36,10 @@ li button{min-width:44px}
 a{color:inherit}
 li img{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;display:block}
 #preview{display:block;max-width:100%;max-height:220px;margin-top:10px;border-radius:8px}
+#cropper{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.85);display:flex;overflow:auto;padding:12px}
+#cropper .card{margin:auto;width:100%;max-width:440px}
+#cv{display:block;width:100%;max-width:58vh;margin:8px auto 0;aspect-ratio:1;background:#fff;border:2px dashed #8a949e;border-radius:8px;touch-action:none;cursor:move}
+#cropper input[type=range]{padding:0;border:0;background:none}
 [hidden]{display:none!important}
 label.check{font-weight:400;display:flex;align-items:center;gap:10px;min-height:44px;font-size:1rem}
 label.check input{width:22px;height:22px;min-height:0;margin:0}
@@ -71,7 +75,7 @@ label.check input{width:22px;height:22px;min-height:0;margin:0}
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
   <input type="file" id="pick" accept="image/*" hidden>
   <img id="preview" alt="Voorbeeld van de foto" hidden>
-  <div class="row" id="noRow" hidden><button type="button" id="noPhoto">Foto weghalen</button></div>
+  <div class="row" id="noRow" hidden><button type="button" id="cropBtn">✂️ Foto aanpassen</button><button type="button" id="noPhoto">Foto weghalen</button></div>
   <div class="row"><button class="main" id="save">Toevoegen</button><button type="button" id="cancel" hidden>Annuleren</button></div>
   <p id="msg" role="status"></p>
   <button type="button" id="undo" hidden>Verwijderen ongedaan maken</button>
@@ -105,6 +109,18 @@ label.check input{width:22px;height:22px;min-height:0;margin:0}
   <ul id="list"></ul>
 </section>
 </main>
+
+<div id="cropper" hidden role="dialog" aria-modal="true" aria-label="Foto aanpassen">
+  <div class="card">
+    <h2>Foto aanpassen</h2>
+    <div class="mut">Schuif de foto. Zoom met de balk of twee vingers.</div>
+    <canvas id="cv" width="1000" height="1000"></canvas>
+    <label>Zoom<input type="range" id="zoom" min="0.5" max="5" step="0.01"></label>
+    <label>Lichter<input type="range" id="light" min="1" max="2" step="0.05"></label>
+    <div class="row"><button type="button" id="rot">↻ Draaien</button><button type="button" id="center">Herstel</button></div>
+    <div class="row"><button type="button" id="cropNo">Annuleren</button><button type="button" class="main" id="cropOk">Klaar</button></div>
+  </div>
+</div>
 
 <script>
 const API="https://api.github.com/gists/ca6b0719eca86fc342b50f18cf8448f1";
@@ -223,7 +239,7 @@ $("usePartPaste").onclick=()=>{
 $("isSet").onchange=showParts;
 
 // foto: nieuw gekozen (data-URL) of bestaande link
-let photo=null,link="";
+let photo=null,link="",orig=null;
 function showPhoto(){
   const src=photo||link;$("preview").hidden=$("noRow").hidden=!src;
   if(src)$("preview").src=src;else $("preview").removeAttribute("src");
@@ -242,10 +258,56 @@ $("camBtn").onclick=()=>$("cam").click();
 $("pickBtn").onclick=()=>$("pick").click();
 $("cam").onchange=$("pick").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{photo=await shrink(f);showPhoto();say("Foto klaar. Tik op "+$("save").textContent+".")}
+  try{photo=orig=await shrink(f);showPhoto();say("Foto klaar. Tik op "+$("save").textContent+".")}
   catch(err){say("Deze foto kan niet gelezen worden. Kies een JPG of PNG.",true)}
 };
-$("noPhoto").onclick=()=>{photo=null;link="";showPhoto()};
+$("noPhoto").onclick=()=>{photo=orig=null;link="";showPhoto()};
+
+// foto aanpassen: schuiven, zoomen, draaien, lichter. Uitkomst is een vierkante foto.
+const cv=$("cv"),cx=cv.getContext("2d"),S=cv.width;
+let pic=null,view;
+const fresh=()=>({x:0,y:0,z:1,r:0,l:1});
+function draw(){
+  const k=S/Math.max(pic.naturalWidth,pic.naturalHeight)*view.z,w=pic.naturalWidth*k,h=pic.naturalHeight*k;
+  cx.globalCompositeOperation="source-over";cx.globalAlpha=1;cx.fillStyle="#fff";cx.fillRect(0,0,S,S);
+  cx.save();cx.translate(S/2+view.x,S/2+view.y);cx.rotate(view.r*Math.PI/2);
+  cx.drawImage(pic,-w/2,-h/2,w,h);
+  if(view.l>1){cx.globalCompositeOperation="lighter";cx.globalAlpha=view.l-1;cx.drawImage(pic,-w/2,-h/2,w,h)}
+  cx.restore();
+}
+function sliders(){$("zoom").value=view.z;$("light").value=view.l}
+function zoomTo(z){
+  z=Math.min(5,Math.max(.5,z));const f=z/view.z;view.x*=f;view.y*=f;view.z=z;sliders();draw();
+}
+$("cropBtn").onclick=async()=>{
+  const src=orig||photo||link;if(!src)return;
+  const img=new Image();
+  if(/^https?:/.test(src)){img.crossOrigin="anonymous";img.src=src+(src.includes("?")?"&":"?")+"edit="+Date.now()}else img.src=src;
+  try{await img.decode()}catch(e){return say("Deze foto kan niet aangepast worden. Kies of maak hem opnieuw.",true)}
+  pic=img;view=fresh();sliders();draw();$("cropper").hidden=false;document.querySelector("main").inert=true;
+};
+function closeCrop(){$("cropper").hidden=true;document.querySelector("main").inert=false;pic=null}
+$("cropNo").onclick=closeCrop;
+$("cropOk").onclick=()=>{
+  orig=orig||photo||link;photo=cv.toDataURL("image/jpeg",.85);closeCrop();showPhoto();
+  say("Foto aangepast. Tik op "+$("save").textContent+".");
+};
+$("zoom").oninput=()=>zoomTo(+$("zoom").value);
+$("light").oninput=()=>{view.l=+$("light").value;draw()};
+$("rot").onclick=()=>{view.r=(view.r+1)%4;[view.x,view.y]=[-view.y,view.x];draw()};
+$("center").onclick=()=>{view=fresh();sliders();draw()};
+const fingers=new Map;
+const gap=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
+cv.onpointermove=e=>{
+  const p=fingers.get(e.pointerId);if(!p||!pic)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y,before=fingers.size===2?gap():0;
+  p.x=e.clientX;p.y=e.clientY;
+  if(before)return zoomTo(view.z*gap()/before);
+  if(fingers.size===1){const k=S/cv.clientWidth;view.x+=dx*k;view.y+=dy*k;draw()}
+};
+cv.onpointerup=cv.onpointercancel=e=>fingers.delete(e.pointerId);
+cv.onwheel=e=>{e.preventDefault();zoomTo(view.z*(e.deltaY<0?1.08:1/1.08))};
 
 async function repo(path,method="GET",body){
   const r=await fetch(REPO+path,{method,cache:"no-store",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token()},body:body&&JSON.stringify(body)});
@@ -270,9 +332,9 @@ async function upload(dataUrl,nr){
   return RAW+path;
 }
 
-function reset(){photo=null;link="";showPhoto();editing=null;parts=[];$("isSet").checked=false;$("part").value=$("setPaste").value="";showParts();$("nr").value="";$("naam").value="";$("formTitle").textContent="Nieuw artikel";$("save").textContent="Toevoegen";$("cancel").hidden=true}
+function reset(){photo=orig=null;link="";showPhoto();editing=null;parts=[];$("isSet").checked=false;$("part").value=$("setPaste").value="";showParts();$("nr").value="";$("naam").value="";$("formTitle").textContent="Nieuw artikel";$("save").textContent="Toevoegen";$("cancel").hidden=true}
 function edit(x){
-  editing=x;photo=null;link=x.Afbeelding||"";showPhoto();$("nr").value=x.Productnummer;$("cat").value=x.Cat;$("naam").value=x.Naam;
+  editing=x;photo=orig=null;link=x.Afbeelding||"";showPhoto();$("nr").value=x.Productnummer;$("cat").value=x.Cat;$("naam").value=x.Naam;
   parts=isSet(x)?x.Set.map(p=>({...p})):[];$("isSet").checked=isSet(x);$("part").value=$("setPaste").value="";showParts();
   $("formTitle").textContent="Artikel wijzigen";$("save").textContent="Wijziging bewaren";$("cancel").hidden=false;
   say("");$("form").scrollIntoView({behavior:"smooth"});

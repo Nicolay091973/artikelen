@@ -1,8 +1,8 @@
 // Service worker voor de Magazijn bestel app.
 // Pagina en iconen: eerst het netwerk (altijd de nieuwste versie), anders de bewaarde kopie.
 // Alles wat niet bij deze app hoort, laat hij ongemoeid.
-const CACHE = "bestel-v1";
-const FILES = ["magazijn-bestel-app-online.html", "bestel-manifest.webmanifest", "bestel-icon-192.png", "bestel-icon-512.png"];
+const CACHE = "bestel-v2";
+const FILES = ["magazijn-bestel-app-online.html", "bestel-manifest.webmanifest", "jspdf.umd.min.js", "bestel-icon-192.png", "bestel-icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
